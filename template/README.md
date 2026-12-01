@@ -10,13 +10,15 @@
 npm install
 npm run dev      # 开发服务器，编辑 src/ 下的 HTML（页面位于 src/pages/...）
 npm run build    # 构建所有页面到 html/
-npm run pdf      # 合并 html/ 下所有页面，导出 prototype.pdf
+npm run pdf      # 合并 html/ 下所有页面，导出 prototype.pdf  # xq:pdf
 ```
 
+<!-- xq:pdf:begin -->
 > 首次使用 `npm run pdf` 前需安装一次浏览器内核：
 > ```bash
 > npx playwright install chromium
 > ```
+<!-- xq:pdf:end -->
 
 ## 命令一览
 
@@ -26,7 +28,9 @@ npm run pdf      # 合并 html/ 下所有页面，导出 prototype.pdf
 | `npm run build` | 构建全部 HTML 页面到 `html/` |
 | `npm run banner` / `build:full` | 构建并生成版权信息头（xq-banner） |
 | `npm run preview` | 预览构建产物 |
+<!-- xq:pdf:begin -->
 | `npm run pdf` | 按 `vite.config.mjs` 入口注册顺序把所有页面合并导出为 `prototype.pdf` |
+<!-- xq:pdf:end -->
 
 ## 目录结构
 
@@ -39,7 +43,7 @@ src/partials/footer.html       # 公共底部
 src/ts/main.ts                 # 入口脚本（import bootstrap / bootstrap-icons 的 CSS、xq-util、样式）
 src/scss/style.scss            # 站点样式（Bootstrap 变量扩展、主题色）
 public/bootstrap/              # 构建期由 bootstrap-classic 插件拷入的 vendor JS（已 gitignore）
-export-pdf.mjs                 # Playwright 合并导出 PDF
+export-pdf.mjs                 # Playwright 合并导出 PDF  # xq:pdf
 vite.config.mjs                # xq 插件接线 + Bootstrap JS 注入 + file:// 兼容处理
 tsconfig.json                  # TypeScript 配置（src 下为 TS 入口）
 ```
