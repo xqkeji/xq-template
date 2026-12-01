@@ -1,6 +1,6 @@
 # create-xq-template
 
-基于 **Vite 8** + xq 插件体系的 **HTML 产品原型**脚手架。一条命令生成一个自带多页面、片段复用、版权信息生成、并可一键导出 PDF 的原型工程。
+基于 **Vite 8** + xq 插件体系的 **HTML 产品原型**脚手架。一条命令生成一个自带多页面、片段复用、版权信息生成、并可一键导出 PDF 的原型工程（不需要 PDF 导出可加 `--no-pdf`）。
 
 ## 包含的依赖
 
@@ -12,22 +12,34 @@
 | `xq-banner` | 构建产物自动生成版权信息头 |
 | `xq-util` | 前端基础工具库 |
 | `bootstrap` | 最新版 UI 框架 |
-| `playwright` + `pdf-lib` | 把所有页面合并导出为一个 PDF |
+| `playwright` + `pdf-lib` | 把所有页面合并导出为一个 PDF（`--no-pdf` 时不装，少约 36 MB 依赖） |
 
 ## 使用方式
-
-### 本地（未发布时）
-```bash
-# 在 npm 工作区根目录执行
-npm create ./xq-template my-prototype
-# 或者直接跑脚手架脚本
-node xq-template/index.js my-prototype
-```
 
 ### 发布到 npm 之后
 ```bash
 npm create xq-template my-prototype
+npm create xq-template my-prototype -- --no-pdf    # 不要 PDF 导出
 ```
+
+> 经 npm 传选项要加 `--` 分隔，否则 npm 会先吃掉它（`npm create xq-template my-prototype --no-pdf` 报 `Unknown cli flag: --pdf`）。
+
+### 本地（未发布时）
+```bash
+# 在 npm 工作区根目录执行
+node xq-template/index.js my-prototype
+node xq-template/index.js my-prototype --no-pdf
+```
+
+> `npm create ./xq-template` 这类本地路径写法在 npm 12 已不被支持（`EUNSUPPORTED: Unrecognized initializer`），本地调试请直连脚本。
+
+### 选项
+
+| 选项 | 作用 |
+| --- | --- |
+| `--install` | 生成后自动执行 `npm install` |
+| `--no-pdf` | 不启用 PDF 导出：不拷 `export-pdf.mjs`，去掉 `pdf` 脚本与 `playwright` / `pdf-lib`，同时不生成 README / AGENTS.md / 首页里与 PDF 相关的说明 |
+| `-h`, `--help` | 显示用法与选项 |
 
 ### 生成后
 ```bash
@@ -42,6 +54,8 @@ npm run pdf        # 合并 html/ 下所有页面导出为 prototype.pdf
 > ```bash
 > npx playwright install chromium
 > ```
+>
+> 用 `--no-pdf` 生成的工程没有 `npm run pdf`，也不需要装浏览器内核。
 
 ## 项目结构（生成后）
 
@@ -65,8 +79,9 @@ my-prototype/
 │  └─ copilot-instructions.md   # AI 助手（GitHub Copilot）开发约定
 ├─ AGENTS.md                     # AI 助手（Agent / Claude）开发约定
 ├─ CLAUDE.md                     # AI 助手（Claude Code）开发约定
+├─ LICENSE                       # 双授权文本（AGPL-3.0-only 或 xqkeji 商业授权）
 ├─ tsconfig.json                 # TypeScript 配置
-├─ export-pdf.mjs                # Playwright 合并导出 PDF
+├─ export-pdf.mjs                # Playwright 合并导出 PDF（--no-pdf 时不生成）
 ├─ vite.config.mjs               # 三个 xq 插件接线
 └─ package.json
 ```
