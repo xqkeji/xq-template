@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
+import { createInterface } from 'node:readline/promises'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const TEMPLATE_DIR = path.join(__dirname, 'template')
@@ -99,6 +100,8 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
     npm create xq-template my-course -- --ppt --install
   npm 11 及更早可不加 --（会被吞成 npm_config_* 环境变量，脚手架已自动识别）。
   也可用不校验未知 flag 的 npx: npx create-xq-template my-course --slides
+  最省事: 不带任何 flag 直接 npm create xq-template my-course，
+  交互式终端会提问选择「产品原型 / 教学课件 deck」。
 
 示例:
   npm create xq-template my-prototype
@@ -153,7 +156,34 @@ if (unknown.length) {
 const projectName = args.find((a) => !a.startsWith('-')) ?? ''
 const doInstall = args.includes('--install') || envOn('install')
 const skipPdf = args.includes('--no-pdf') || envOn('no_pdf') || envOn('no-pdf')
-const withSlides = args.includes('--slides') || args.includes('--ppt') || envOn('slides') || envOn('ppt')
+let withSlides = args.includes('--slides') || args.includes('--ppt') || envOn('slides') || envOn('ppt')
+
+// npm 12+ 会把未知 CLI flag 直接拒绝（EUNKNOWNCONFIG），`npm create xq-template demo --slides`
+// 不加 -- 分隔在 npm 层就报错，脚手架根本不会执行；而位置参数不受影响。
+// 因此：交互式终端下未显式指定课件模式时，提问选择工程类型，
+// 让 `npm create xq-template demo`（不带任何 flag）也能进课件模式。
+// XQ_ASK=1 可强制提问（无 TTY 的测试场景），XQ_ASK=0 强制跳过。
+const askSlides =
+  (process.env.XQ_ASK === '1' || (process.stdin.isTTY && process.stdout.isTTY)) &&
+  process.env.XQ_ASK !== '0'
+if (!withSlides && askSlides) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout })
+  let ans = ''
+  try {
+    ans = (await rl.question(
+      '选择工程类型:\n' +
+        '  1) 产品原型（默认）\n' +
+        '  2) 教学课件 deck（同 --slides / --ppt）\n' +
+        '请输入 1 / 2: '
+    )).trim()
+  } catch {
+    /* 输入流中断: 按默认原型处理 */
+  } finally {
+    rl.close()
+  }
+  withSlides = ans === '2' || /^(deck|ppt|slides)$/i.test(ans)
+}
+
 // 标记裁剪集合：未启用的模式对应的 xq:<tag> 块 / 行整块删除；
 // noslides = 仅原型模式输出的内容（如首页原型介绍），--slides 时被裁掉
 const dropTags = new Set()

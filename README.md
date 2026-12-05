@@ -24,7 +24,7 @@ npm create xq-template my-course -- --slides        # 教学课件（deck）工�
 npm create xq-template my-course -- --ppt --install # --ppt 是 --slides 的别名，顺带自动装依赖
 ```
 
-> **关于 `--` 分隔**：`--slides` / `--ppt` / `--install` 是脚手架自定义选项。**npm 12 起会把未知 flag 直接拒绝**（`EUNKNOWNCONFIG: Unknown cli flag`，脚手架不会被执行），因此 `npm create` 方式**必须加 `--` 分隔**透传。npm 11 及更早可不加（npm 会吞成 `npm_config_*` 环境变量，脚手架已自动识别）。也可用不校验未知 flag 的 `npx create-xq-template my-course --slides`。`--no-pdf` 在 npm 11 也建议加 `--`（npm 对 `--no-*` 取反的处理不同）。
+> **关于 `--` 分隔**：`--slides` / `--ppt` / `--install` 是脚手架自定义选项。**npm 12 起会把未知 flag 直接拒绝**（`EUNKNOWNCONFIG: Unknown cli flag`，脚手架不会被执行），因此 `npm create` 方式**必须加 `--` 分隔**透传。npm 11 及更早可不加（npm 会吞成 `npm_config_*` 环境变量，脚手架已自动识别）。也可用不校验未知 flag 的 `npx create-xq-template my-course --slides`。最省事的写法是不带任何 flag 的 `npm create xq-template my-course`——交互式终端会提问选择「产品原型 / 教学课件 deck」。`--no-pdf` 在 npm 11 也建议加 `--`（npm 对 `--no-*` 取反的处理不同）。
 
 ### 本地（未发布时）
 ```bash

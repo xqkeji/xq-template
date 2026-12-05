@@ -3,6 +3,11 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.23] - 2026-12-05
+
+### 新增
+- **交互式工程类型选择**:npm 12+ 拒绝未知 CLI flag(`EUNKNOWNCONFIG`),`npm create xq-template <name> --slides` 不加 `--` 无法使用。现在交互式终端下不带模式 flag 运行 `npm create xq-template <name>` 会提问选择「产品原型(默认) / 教学课件 deck」,无需任何分隔符;非 TTY(CI)自动跳过提问按原型处理,`XQ_ASK=1/0` 可强制开/关提问。
+
 ## [0.1.22] - 2026-12-05
 
 ### 变更
@@ -160,6 +165,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.1.23]: https://github.com/xqkeji/xq-template/compare/v0.1.22...v0.1.23
 [0.1.22]: https://github.com/xqkeji/xq-template/compare/v0.1.21...v0.1.22
 [0.1.21]: https://github.com/xqkeji/xq-template/compare/v0.1.20...v0.1.21
 [0.1.20]: https://github.com/xqkeji/xq-template/compare/v0.1.19...v0.1.20
