@@ -1,6 +1,6 @@
 # create-xq-template
 
-基于 **Vite 8** + xq 插件体系的 **HTML 产品原型**脚手架。一条命令生成一个自带多页面、片段复用、版权信息生成、并可一键导出 PDF 的原型工程（不需要 PDF 导出可加 `--no-pdf`）。加 `--slides`（别名 `--ppt`）则生成**教学课件（deck）**工程：首页为课件目录，每个章节是一个全屏 HTML 课件，支持键盘/触摸翻页、页内目录（M 键）、要点逐步显示、8 套配色主题、代码高亮、深链、固定 16:9 舞台，以及带书签的横版 PDF 导出。
+基于 **Vite 8** + xq 插件体系的 **HTML 产品原型**脚手架。一条命令生成一个自带多页面、片段复用、版权信息生成、并可一键导出 PDF 的原型工程（不需要 PDF 导出可加 `--no-pdf`）。加 `--slides`（别名 `--ppt`）则生成**教学课件（deck）**工程：首页为课件目录，每个章节是一个全屏 HTML 课件，支持键盘/触摸翻页、页内目录（M 键）、要点逐步显示、演讲者备注（N 键）、测验计分（localStorage 持久化）、沉浸模式（I 键）、跨章节上一章/下一章、8 套配色主题、代码高亮、深链、固定 16:9 舞台，以及带书签的横版 PDF 导出。
 
 ## 包含的依赖
 
@@ -43,7 +43,7 @@ node xq-template/index.js my-course --ppt --install   # 本地直连脚本，选
 | --- | --- |
 | `--install` | 生成后自动执行 `npm install` |
 | `--no-pdf` | 不启用 PDF 导出：不拷 `export-pdf.mjs`，去掉 `pdf` 脚本与 `playwright` / `pdf-lib`，同时不生成 README / AGENTS.md / 首页里与 PDF 相关的说明 |
-| `--slides`, `--ppt` | 启用课件（deck）模式：拷入课件目录页、`src/pages/slides/<章节>/` 示例课件、`deck.ts` 翻页引擎（页内目录 / fragment 逐步显示 / 触摸 / 数字键 / 固定舞台）、`_slides.scss` 布局与 8 套主题、`src/partials/slides/` 版式片段（含 deck-ui 公共骨架），highlight.js 代码高亮与带书签的 `--slides` PDF 导出，并在 README / AGENTS.md 补充课件说明、首页改为课件目录 |
+| `--slides`, `--ppt` | 启用课件（deck）模式：拷入课件目录页、`src/pages/slides/<章节>/` 示例课件、`deck.ts` 翻页引擎（页内目录 / fragment 逐步显示 / 演讲者备注 / 测验计分 / 沉浸模式 / 跨章节导航 / 触摸 / 数字键 / 固定舞台）、`_slides.scss` 布局与 8 套主题、`src/partials/slides/` 版式片段（含 deck-ui 公共骨架），highlight.js 代码高亮与带书签的 `--slides` PDF 导出，并在 README / AGENTS.md 补充课件说明、首页改为课件目录 |
 | `-h`, `--h`, `--help` | 显示用法与选项 |
 
 > **查看脚手架帮助**：`npm create xq-template --help` 会被 **npm 自身拦截**（打印的是 npm 的 `init` 帮助，不是脚手架的）。要看脚手架帮助请用 `npm create xq-template`（不带项目名）或 `npm create xq-template -- --help`；本地直连脚本用 `node xq-template/index.js --help`。

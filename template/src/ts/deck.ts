@@ -9,8 +9,10 @@
 //   · 不得依赖 ESM 包；Bootstrap JS 已由 bootstrap.bundle 挂到 window.bootstrap
 // 功能：翻页（键盘 / 热区 / 按钮 / 触摸滑动）、进度条、页码、#/n 深链、
 //   页内目录（data-title 自动生成，M 键）、fragment 逐步显示、数字键跳页、
-//   全屏、帮助模态框、测验反馈、固定 16:9 舞台（body[data-stage="fixed"]）、
-//   代码高亮（window.hljs 存在时）。
+//   全屏、帮助模态框、测验反馈 + 计分（localStorage 持久化）、
+//   演讲者备注（slide 的 data-notes，N 键）、沉浸模式（I 键，导航条闲置自动隐藏）、
+//   跨章节上一章/下一章（vite 注入 window.__DECK_CHAPTERS__）、
+//   固定 16:9 舞台（body[data-stage="fixed"]）、代码高亮（window.hljs 存在时）。
 // =====================================================================
 (() => {
   const slides = Array.from(document.querySelectorAll<HTMLElement>('.deck .slide'));
@@ -105,6 +107,7 @@
     if (fill) fill.style.width = `${((next + 1) / slides.length) * 100}%`;
     if (counter) counter.textContent = `${next + 1} / ${slides.length}`;
     tocItems.forEach((a, i) => a.classList.toggle('active', i === next));
+    renderNotes();
     if (syncHash) history.replaceState(null, '', '#/' + (next + 1));
   };
 
@@ -168,6 +171,14 @@
       case 'M':
         toggleToc();
         break;
+      case 'n':
+      case 'N':
+        toggleNotes();
+        break;
+      case 'i':
+      case 'I':
+        toggleImmersive();
+        break;
       case '?':
         showHelp();
         break;
@@ -203,6 +214,33 @@
     });
   });
 
+  // ------------------------------------------------------ 测验计分持久化
+  // 每题（含 .quiz-option 的 slide）首次答对即计分，localStorage 按页面路径保存，
+  // 刷新 / 重开不丢；导航条 #deckScore 徽标显示进度，双击徽标重置。
+  const scoreBadge = document.querySelector<HTMLElement>('#deckScore');
+  const quizIdx = slides
+    .map((s, i) => (s.querySelector('.quiz-option[data-correct]') ? i : -1))
+    .filter((i) => i >= 0);
+  const scoreKey = 'xq-deck-score:' + location.pathname;
+  let solved = new Set<number>();
+  try {
+    const raw = localStorage.getItem(scoreKey);
+    if (raw) solved = new Set(JSON.parse(raw) as number[]);
+  } catch {
+    /* file:// 或隐私模式下 localStorage 不可用：降级为不持久化 */
+  }
+  const renderScore = (): void => {
+    if (!scoreBadge) return;
+    if (quizIdx.length === 0) { scoreBadge.classList.add('d-none'); return; }
+    scoreBadge.classList.remove('d-none');
+    scoreBadge.textContent = `✓ ${solved.size}/${quizIdx.length}`;
+  };
+  scoreBadge?.addEventListener('dblclick', () => {
+    solved.clear();
+    try { localStorage.removeItem(scoreKey); } catch { /* 忽略 */ }
+    renderScore();
+  });
+
   // 测验选项：按钮带 data-correct="true|false"，反馈复用 Bootstrap alert
   document.querySelectorAll<HTMLElement>('.quiz-option').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -213,8 +251,84 @@
       feedback.classList.remove('d-none', 'alert-success', 'alert-danger');
       feedback.classList.add(ok ? 'alert-success' : 'alert-danger');
       feedback.textContent = ok ? '✓ 回答正确！' : '✗ 不对，再试一次';
+      if (ok && slide) {
+        const i = slides.indexOf(slide as HTMLElement);
+        if (i >= 0 && !solved.has(i)) {
+          solved.add(i);
+          try { localStorage.setItem(scoreKey, JSON.stringify([...solved])); } catch { /* 忽略 */ }
+          renderScore();
+        }
+      }
     });
   });
+
+  // ------------------------------------------------------------ 演讲者备注
+  // slide 带 data-notes="..." 即有备注；N 键开关底部备注面板，翻页时自动刷新内容。
+  let notesOn = false;
+  const notesEl = document.createElement('div');
+  notesEl.id = 'deckNotes';
+  notesEl.className = 'deck-notes d-none';
+  document.body.appendChild(notesEl);
+
+  const renderNotes = (): void => {
+    const text = notesOn ? slides[current]?.getAttribute('data-notes')?.trim() ?? '' : '';
+    notesEl.classList.toggle('d-none', !text);
+    notesEl.textContent = text;
+  };
+
+  const toggleNotes = (): void => {
+    notesOn = !notesOn;
+    renderNotes();
+  };
+
+  // ---------------------------------------------------------------- 沉浸模式
+  // I 键切换：开启后鼠标闲置 2.5s 自动隐藏导航条 / 热区 / 备注，移动即恢复。
+  let immersive = false;
+  let idleTimer = 0;
+  const wake = (): void => {
+    document.body.classList.remove('deck-idle');
+    window.clearTimeout(idleTimer);
+    if (immersive) {
+      idleTimer = window.setTimeout(() => document.body.classList.add('deck-idle'), 2500);
+    }
+  };
+  const toggleImmersive = (): void => {
+    immersive = !immersive;
+    document.body.classList.toggle('deck-immersive', immersive);
+    wake();
+  };
+  document.addEventListener('mousemove', () => { if (immersive) wake(); });
+
+  // ------------------------------------------------------------ 跨章节导航
+  // vite.config.mjs 的 deck-classic 在多个 deck 页时注入：
+  //   window.__DECK_CHAPTERS__ = [{ title, href }]（按章节排序）
+  //   window.__DECK_INDEX__    = 当前页在清单中的下标
+  // 据此在导航条「目录」按钮前加上一章 / 下一章（href 为相对路径，file:// 可用）。
+  interface Chapter { title: string; href: string }
+  const win = window as unknown as { __DECK_CHAPTERS__?: Chapter[]; __DECK_INDEX__?: number };
+  const chapters = win.__DECK_CHAPTERS__ ?? [];
+  const chapterIdx = win.__DECK_INDEX__ ?? -1;
+  const barRow = document.querySelector<HTMLElement>('.deck-bar .d-flex');
+  const tocBtn = barRow?.querySelector<HTMLElement>('[data-deck="toc"]');
+  if (barRow && tocBtn && chapters.length > 1 && chapterIdx >= 0 && chapterIdx < chapters.length) {
+    const addChapterBtn = (dir: -1 | 1): void => {
+      const ch = chapters[chapterIdx + dir];
+      const b = document.createElement('button');
+      b.className = 'btn btn-sm btn-outline-secondary';
+      b.type = 'button';
+      b.innerHTML = dir < 0
+        ? '<i class="bi bi-skip-backward"></i>'
+        : '<i class="bi bi-skip-forward"></i>';
+      b.title = ch
+        ? (dir < 0 ? '上一章：' : '下一章：') + ch.title
+        : dir < 0 ? '已是第一章' : '已是最后一章';
+      if (!ch) b.disabled = true;
+      else b.addEventListener('click', () => { location.href = ch.href; });
+      barRow.insertBefore(b, tocBtn);
+    };
+    addChapterBtn(-1);
+    addChapterBtn(1);
+  }
 
   // ------------------------------------------------------ 固定 16:9 舞台
   // body[data-stage="fixed"] 时幻灯片画布固定 1280×720，transform 缩放适配视口，
@@ -233,6 +347,7 @@
   hljs?.highlightAll();
 
   buildToc();
+  renderScore();
   applyStage();
   window.addEventListener('hashchange', () => go(parseHash(), false));
   go(parseHash(), false);

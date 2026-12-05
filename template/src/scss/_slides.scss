@@ -118,6 +118,66 @@ body.deck > footer {
   }
 }
 
+// ------------------------------------------------------------ 演讲者备注
+// #deckNotes 由 deck.ts 动态生成（N 键开关，见 deck.ts），浮在导航条上方。
+.deck-notes {
+  position: fixed;
+  left: 50%;
+  bottom: 3.75rem;
+  transform: translateX(-50%);
+  max-width: min(56rem, 92vw);
+  z-index: 1035;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  white-space: pre-line; // 备注内换行直接生效
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.35);
+}
+
+// ------------------------------------------------------------ 测验计分徽标
+// #deckScore 写在 deck-ui.html，deck.ts 负责显示与双击重置。
+.deck-score {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------- 沉浸模式
+// body.deck-immersive（I 键）：闲置时导航条下滑隐藏、热区淡出、光标隐藏；
+// deck.ts 在 mousemove 时移除 .deck-idle 恢复。
+body.deck.deck-immersive {
+  .deck-bar,
+  .deck-zone,
+  .deck-notes {
+    transition:
+      opacity 0.4s ease,
+      transform 0.4s ease;
+  }
+
+  &.deck-idle {
+    .deck-bar {
+      opacity: 0;
+      transform: translateY(100%);
+      pointer-events: none;
+    }
+
+    .deck-zone {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .deck-notes {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    cursor: none;
+  }
+}
+
 // ------------------------------------------------------ 固定 16:9 舞台
 // <body data-stage="fixed"> 时启用：画布固定 1280×720，--deck-scale 由 deck.ts
 // 按视口计算，保证不同分辨率下排版与 PDF 导出所见一致。
@@ -295,7 +355,8 @@ body.deck.deck-theme-dark {
   .deck-bar,
   .deck-zone,
   .deck-help,
-  .deck-toc {
+  .deck-toc,
+  .deck-notes {
     display: none !important;
   }
 }

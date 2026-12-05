@@ -15,6 +15,7 @@
       <div class="progress-bar" style="width: 0%"></div>
     </div>
     <span class="deck-counter small text-secondary">1 / 1</span>
+    <span class="badge text-bg-success deck-score d-none" id="deckScore" title="测验得分（双击重置）">&#10003; 0/0</span>
     <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="next" title="下一页 (&rarr;)">&rsaquo;</button>
     <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="last" title="最后一页 (End)">&raquo;</button>
     <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="toc" title="目录 (M)"><i class="bi bi-list-ul"></i></button>
@@ -38,7 +39,10 @@
             <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>跳到第一页 / 最后一页</td></tr>
             <tr><td><kbd>1</kbd>&hellip;<kbd>9</kbd></td><td>直达第 1&hellip;9 页</td></tr>
             <tr><td><kbd>M</kbd></td><td>打开 / 关闭页内目录（取各页 <code>data-title</code>）</td></tr>
+            <tr><td><kbd>N</kbd></td><td>显示 / 隐藏演讲者备注（页面上加 <code>data-notes="..."</code>）</td></tr>
+            <tr><td><kbd>I</kbd></td><td>沉浸模式：闲置时自动隐藏导航条与热区，移动鼠标恢复</td></tr>
             <tr><td><kbd>F</kbd></td><td>进入 / 退出全屏</td></tr>
+            <tr><td><i class="bi bi-skip-backward"></i> <i class="bi bi-skip-forward"></i></td><td>上一章 / 下一章（多章节课件时出现在导航条）</td></tr>
             <tr><td>触摸左右滑动</td><td>平板上滑动翻页</td></tr>
             <tr><td><kbd>?</kbd></td><td>打开本帮助</td></tr>
             <tr><td><code>#/页码</code></td><td>地址栏深链定位，如 <code>#/5</code></td></tr>

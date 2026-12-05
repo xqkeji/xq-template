@@ -25,8 +25,8 @@
 
   <xq-include file="/partials/slides/two-col.html"></xq-include>
 
-  <!-- 代码页 -->
-  <section class="slide" data-title="代码演示">
+  <!-- 代码页（data-notes 为演讲者备注，放映时按 N 查看） -->
+  <section class="slide" data-title="代码演示" data-notes="强调两点：&#10;1. deck.ts 不能写 import/export，会被原样转译为 IIFE；&#10;2. 之所以走 classic script，是为了 file:// 双击产物也能翻页。">
     <div class="container py-4">
       <h2 class="display-6 fw-bold mb-2">
         代码演示

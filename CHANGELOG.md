@@ -3,6 +3,18 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.20] - 2026-12-05
+
+### 新增
+- **演讲者备注**:幻灯片加 `data-notes="…"`(换行用 `&#10;`),放映时按 `N` 开关底部备注浮层,翻页自动刷新;打印 / PDF 导出时不呈现。
+- **测验计分**:答对 `.quiz-option[data-correct="true"]` 即计分,导航条显示 `✓ 已答对/总题数` 徽标,结果按页面持久化到 `localStorage`(双击徽标重置);无测验页时徽标自动隐藏。
+- **沉浸模式**:按 `I` 开启后导航条 / 热区 / 备注闲置 2.5s 自动隐藏(含光标),移动鼠标即恢复;再按 `I` 退出。
+- **跨章节导航**:多章节课件时 `deck-classic` 构建期注入 `window.__DECK_CHAPTERS__`(章节标题取页面 `xq-include`/`<title>`),引擎在导航条自动渲染「上一章 / 下一章」按钮,相对路径跳转,`file://` 可用。
+- 帮助模态框快捷键表补 `N` / `I` 与章节按钮说明;示例课件 chapter-1 与 quiz 片段补 `data-notes` 演示。
+
+### 文档
+- AGENTS.md / CLAUDE.md / README 课件模式章节同步新钩子与快捷键。
+
 ## [0.1.19] - 2026-12-05
 
 ### 新增
@@ -138,6 +150,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.1.20]: https://github.com/xqkeji/xq-template/compare/v0.1.19...v0.1.20
 [0.1.19]: https://github.com/xqkeji/xq-template/compare/v0.1.18...v0.1.19
 [0.1.18]: https://github.com/xqkeji/xq-template/compare/v0.1.17...v0.1.18
 [0.1.17]: https://github.com/xqkeji/xq-template/compare/v0.1.16...v0.1.17

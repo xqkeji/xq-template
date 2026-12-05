@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite'
-import { resolve, relative, sep, dirname } from 'node:path'
+import { resolve, relative, sep, dirname, basename } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { mkdirSync, copyFileSync, existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -123,6 +123,31 @@ function deckClassic() {
         const tags = []
         if (hasHljs) {
           tags.push({ tag: 'script', attrs: { defer: '', src: relSrc(HLJS_DEST) }, injectTo: 'bodyClose' })
+        }
+        // 章节清单：存在多个 deck 页时注入内联 classic script（先于 defer 的 deck.js 执行），
+        // deck.ts 据此在导航条渲染「上一章 / 下一章」；href 为页面间相对路径，file:// 可用。
+        const chapterFiles = Object.values(slidesInputs())
+        if (chapterFiles.length > 1 && ctx?.filename) {
+          const cur = resolve(ctx.filename)
+          const idx = chapterFiles.findIndex((f) => resolve(f) === cur)
+          const list = chapterFiles.map((f) => {
+            let title = basename(f, '.html')
+            try {
+              const h = readFileSync(f, 'utf8')
+              title =
+                (/<xq-include[^>]*\btitle="([^"]*)"/.exec(h) || [])[1] ||
+                (/<title[^>]*>([^<]*)</i.exec(h) || [])[1] ||
+                title
+            } catch { /* 读不到就用文件名 */ }
+            let href = relative(dirname(cur), resolve(f)).replace(/\\/g, '/')
+            if (!href.startsWith('.')) href = './' + href
+            return { title: title.trim(), href }
+          })
+          const js =
+            'window.__DECK_CHAPTERS__=' +
+            JSON.stringify(list).replace(/</g, '\\u003c') +
+            ';window.__DECK_INDEX__=' + idx + ';'
+          tags.push({ tag: 'script', attrs: {}, children: js, injectTo: 'bodyClose' })
         }
         tags.push({ tag: 'script', attrs: { defer: '', src: relSrc(DECK_DEST) }, injectTo: 'bodyClose' })
         return { html, tags }
