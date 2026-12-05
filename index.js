@@ -93,15 +93,18 @@ const HELP = `xq-template — 基于 Vite + xq 插件的 HTML 产品原型脚手
     npx create-xq-template -h                 # npx 不拦截 -h, 直达脚手架
     node xq-template/index.js --help          # 本地直连脚本
 
-npm 传选项的两种方式（--slides / --ppt 等自定义 flag 会被 npm 吞成 npm_config_* 环境变量，
-脚手架已自动识别，因此加不加 -- 分隔都能生效）:
-  npm create xq-template my-course --slides          # 直接写，走 npm_config_slides
-  npm create xq-template my-course -- --slides       # 加 -- 分隔，走 argv
+npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFIG，脚手架不会执行），
+  因此 npm create 方式必须加 -- 分隔透传:
+    npm create xq-template my-course -- --slides
+    npm create xq-template my-course -- --ppt --install
+  npm 11 及更早可不加 --（会被吞成 npm_config_* 环境变量，脚手架已自动识别）。
+  也可用不校验未知 flag 的 npx: npx create-xq-template my-course --slides
 
 示例:
   npm create xq-template my-prototype
-  npm create xq-template my-course --slides
-  npm create xq-template my-course --ppt --install
+  npm create xq-template my-course -- --slides
+  npm create xq-template my-course -- --ppt --install
+  npx create-xq-template my-course --slides          # npx 无需 -- 分隔
   cd my-prototype && npm install && npm run dev
 
 生成的工程包含:

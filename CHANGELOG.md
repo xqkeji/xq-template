@@ -3,6 +3,11 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.22] - 2026-12-05
+
+### 变更
+- 适配 npm 12 严格 flag 校验:`npm create xq-template <name> --slides/--ppt/--install` 在 npm 12 会直接报 `EUNKNOWNCONFIG`(未知 flag 被 npm 拒绝,脚手架不执行),内置帮助与 README 改为推荐 `npm create xq-template <name> -- --slides`(`--` 分隔透传)或 `npx create-xq-template <name> --slides`(npx 不校验);npm 11 及更早的 `npm_config_*` 环境变量识别逻辑保留不变。
+
 ## [0.1.21] - 2026-12-05
 
 ### 变更
@@ -155,6 +160,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.1.22]: https://github.com/xqkeji/xq-template/compare/v0.1.21...v0.1.22
 [0.1.21]: https://github.com/xqkeji/xq-template/compare/v0.1.20...v0.1.21
 [0.1.20]: https://github.com/xqkeji/xq-template/compare/v0.1.19...v0.1.20
 [0.1.19]: https://github.com/xqkeji/xq-template/compare/v0.1.18...v0.1.19

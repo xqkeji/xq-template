@@ -20,11 +20,11 @@
 ```bash
 npm create xq-template my-prototype                 # 产品原型工程
 npm create xq-template my-prototype -- --no-pdf     # 不要 PDF 导出
-npm create xq-template my-course --slides           # 教学课件（deck）工程
-npm create xq-template my-course --ppt --install    # --ppt 是 --slides 的别名，顺带自动装依赖
+npm create xq-template my-course -- --slides        # 教学课件（deck）工程
+npm create xq-template my-course -- --ppt --install # --ppt 是 --slides 的别名，顺带自动装依赖
 ```
 
-> **关于 `--` 分隔**：`--slides` / `--ppt` / `--install` 这类自定义选项，npm 会把它吞成 `npm_config_*` 环境变量而非透传到 argv；脚手架已自动识别这些环境变量，所以**加不加 `--` 都能生效**（`npm create xq-template my-course --slides` 与 `... -- --slides` 等价）。`--no-pdf` 建议仍加 `--` 分隔（npm 对 `--no-*` 取反的处理不同）。
+> **关于 `--` 分隔**：`--slides` / `--ppt` / `--install` 是脚手架自定义选项。**npm 12 起会把未知 flag 直接拒绝**（`EUNKNOWNCONFIG: Unknown cli flag`，脚手架不会被执行），因此 `npm create` 方式**必须加 `--` 分隔**透传。npm 11 及更早可不加（npm 会吞成 `npm_config_*` 环境变量，脚手架已自动识别）。也可用不校验未知 flag 的 `npx create-xq-template my-course --slides`。`--no-pdf` 在 npm 11 也建议加 `--`（npm 对 `--no-*` 取反的处理不同）。
 
 ### 本地（未发布时）
 ```bash
