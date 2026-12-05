@@ -104,8 +104,8 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
   交互式终端会提问选择「产品原型 / 教学课件 deck」。
 
 注意: npm create / npx 会把包缓存在 ~/.npm/_npx, 裸写包名可能执行旧版本
-  （表现为没有新功能, 如不提问）。确认最新版用: npm create xq-template@<版本号> demo
-  或先清缓存: npm cache clean --force
+  （表现为没有新功能, 如不提问）。npm cache clean --force 不会清 _npx,
+  需手动删除该目录。确认最新版用: npm create xq-template@<版本号> demo
 
 示例:
   npm create xq-template my-prototype
@@ -130,6 +130,13 @@ function fail(msg) {
 }
 
 const args = process.argv.slice(2)
+
+// 版本横幅：npm create / npx 会把包缓存在 ~/.npm/_npx（npm cache clean 不会清它），
+// 裸包名可能执行旧版本。打印实际运行的版本号，方便一眼定位。
+try {
+  const pkg = JSON.parse(await fs.readFile(path.join(__dirname, 'package.json'), 'utf8'))
+  console.log(`create-xq-template v${pkg.version}`)
+} catch { /* 独立运行时忽略 */ }
 
 // npm 会把自定义 flag（如 --slides）吞成 npm_config_<name> 环境变量而非透传到 argv，
 // 因此这里同时检查 argv 与这些环境变量，使 `npm create xq-template x --slides` 无需 -- 分隔。

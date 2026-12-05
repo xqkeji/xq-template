@@ -37,7 +37,7 @@ node xq-template/index.js my-course --ppt --install   # 本地直连脚本，选
 
 > `npm create ./xq-template` 这类本地路径写法在 npm 12 已不被支持（`EUNSUPPORTED: Unrecognized initializer`），本地调试请直连脚本。
 
-> **npx 缓存坑**：`npm create` / `npx` 会把包缓存到 `~/.npm/_npx`，裸写包名可能执行**旧版本**（表现为新功能不出现，如终端不提问）。要确保最新：`npm create xq-template@0.1.24 demo` 显式指定版本号，或先 `npm cache clean --force` 清缓存。
+> **npx 缓存坑**：`npm create` / `npx` 会把包缓存到 `~/.npm/_npx`，裸写包名可能执行**旧版本**（表现为新功能不出现，如终端不提问；脚手架启动时会打印实际运行版本可自查）。注意 **`npm cache clean --force` 不会清 `_npx`**，需手动删除该目录（PowerShell：`Remove-Item $env:LOCALAPPDATA\npm-cache\_npx -Recurse -Force`）；或直接用 `npm create xq-template@<版本号> demo` 显式指定版本。
 
 ### 选项
 

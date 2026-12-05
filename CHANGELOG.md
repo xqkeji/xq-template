@@ -3,6 +3,14 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.25] - 2026-12-05
+
+### 新增
+- 脚手架启动时打印 `create-xq-template v<版本号>` 横幅,便于确认 `npm create` / npx 缓存实际执行到的版本。
+
+### 文档
+- 修正缓存说明:`npm cache clean --force` 不会清理 `~/.npm/_npx`(实测旧条目存活),需手动删除该目录或用显式版本号。
+
 ## [0.1.24] - 2026-12-05
 
 ### 文档
@@ -170,6 +178,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.1.25]: https://github.com/xqkeji/xq-template/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/xqkeji/xq-template/compare/v0.1.23...v0.1.24
 [0.1.23]: https://github.com/xqkeji/xq-template/compare/v0.1.22...v0.1.23
 [0.1.22]: https://github.com/xqkeji/xq-template/compare/v0.1.21...v0.1.22
