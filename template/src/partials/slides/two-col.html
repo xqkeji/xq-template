@@ -1,0 +1,23 @@
+<section class="slide">
+  <div class="container py-4">
+    <h2 class="display-6 fw-bold mb-4">图文两栏版式（two-col）</h2>
+    <div class="row g-4 align-items-center">
+      <div class="col-md-6">
+        <h4 class="text-primary">左栏：要点列表</h4>
+        <ul class="fs-5">
+          <li>幻灯片正文排版一律使用 Bootstrap 栅格与工具类</li>
+          <li>每张幻灯片是一个 <code>.slide</code>，由 deck 引擎切换 <code>.active</code></li>
+          <li>分页 / 过渡 / 打印样式只允许写在 <code>_slides.scss</code></li>
+        </ul>
+      </div>
+      <div class="col-md-6">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title">右栏：卡片内容</h5>
+            <p class="card-text mb-0">可复用版式片段放在 <code>src/partials/slides/</code>，页面里用 <code>&lt;xq-include&gt;</code> 静态复用。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

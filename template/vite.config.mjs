@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite'
 import { resolve, relative, sep, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { mkdirSync, copyFileSync } from 'node:fs'
+import { mkdirSync, copyFileSync, existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import ts from 'typescript'
 import xqInclude from 'vite-plugin-xq-include'
 import xqMultiInput from 'vite-plugin-xq-multi-input'
 
@@ -52,6 +53,96 @@ function bootstrapClassic() {
   }
 }
 
+// 课件翻页引擎：把 src/ts/deck.ts 用 typescript 转译为无模块语法的 IIFE，
+// 输出 public/deck/deck.js，再以 classic <script defer> 注入 pages/slides 页面。
+// 原因与 bootstrap-classic 相同：type="module" 在 file:// 下不执行，
+// 而课件的翻页 / 进度条 / 测验交互必须双击产物即可用。
+// deck.ts 不存在（非课件工程）时插件整体失效，对原型工程零影响。
+const DECK_SRC = 'ts/deck.ts'
+const DECK_DEST = 'deck/deck.js'
+
+function deckClassic() {
+  let cfg
+  const emit = () => {
+    const srcFile = resolve(cfg.root, DECK_SRC)
+    if (!existsSync(srcFile)) return
+    const code = readFileSync(srcFile, 'utf8')
+    const out = ts.transpileModule(code, {
+      fileName: 'deck.ts',
+      compilerOptions: {
+        target: ts.ScriptTarget.ES2020,
+        module: ts.ModuleKind.None,
+        alwaysStrict: true,
+      },
+    })
+    const dest = resolve(cfg.publicDir, DECK_DEST)
+    mkdirSync(dirname(dest), { recursive: true })
+    writeFileSync(dest, out.outputText)
+  }
+  const isDeckPage = (filename) => /[\\/]pages[\\/]slides([\\/]|$)/.test(filename || '')
+  return {
+    name: 'deck-classic',
+    configResolved(resolved) {
+      cfg = resolved
+    },
+    buildStart: emit,
+    configureServer(server) {
+      emit()
+      // dev 下编辑 deck.ts 即时重编译（classic script 无 HMR，刷新页面生效）
+      server.watcher.on('change', (file) => {
+        if (file.replace(/\\/g, '/').endsWith('/' + DECK_SRC)) emit()
+      })
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!isDeckPage(ctx?.filename)) return html
+        let src
+        if (cfg.command !== 'build') {
+          src = '/' + DECK_DEST
+        } else {
+          const rel = ctx?.filename ? relative(cfg.root, dirname(ctx.filename)) : ''
+          const depth = rel ? rel.split(sep).length : 0
+          src = (depth ? '../'.repeat(depth) : './') + DECK_DEST
+        }
+        return {
+          html,
+          tags: [{ tag: 'script', attrs: { defer: '', src }, injectTo: 'bodyClose' }],
+        }
+      },
+    },
+  }
+}
+
+// 课件入口：递归扫描 src/pages/slides/**/*.html，每个文件注册一个入口
+// （slides-<章节名>，目录下的 index.html 以目录名计）。
+// xq-multi-input 只补录同目录的其它 .html，不会递归子目录，章节 deck 必须在这里注册。
+// 注册顺序按目录名排序，决定 --slides PDF 导出的章节顺序。
+// src/pages/slides 不存在（非课件工程）时返回空对象，对原型工程零影响。
+function slidesInputs() {
+  const base = resolve(__dirname, 'src/pages/slides')
+  if (!existsSync(base)) return {}
+  const inputs = {}
+  const walk = (dir) => {
+    const entries = readdirSync(dir, { withFileTypes: true })
+      .sort((a, b) => a.name.localeCompare(b.name))
+    for (const e of entries) {
+      const full = resolve(dir, e.name)
+      if (e.isDirectory()) walk(full)
+      else if (e.name.endsWith('.html')) {
+        const name = relative(base, full)
+          .split(sep)
+          .join('/')
+          .replace(/\.html$/, '')
+          .replace(/\/index$/, '')
+        inputs[name ? 'slides-' + name.replace(/\//g, '-') : 'slides'] = full
+      }
+    }
+  }
+  walk(base)
+  return inputs
+}
+
 // file:// 兼容：Vite 默认给产物 <link>/<script> 注入 crossorigin 属性，
 // 而带 crossorigin 的请求在 file://（origin 为 'null'）下会被 Chromium 按 CORS 拦截，
 // 导致直接双击打开 html 产物 / 导出 PDF 时样式完全不生效。
@@ -86,6 +177,7 @@ export default defineConfig({
     xqInclude(),
     xqMultiInput(),
     bootstrapClassic(),
+    deckClassic(),
     stripCrossorigin,
   ],
   build: {
@@ -93,11 +185,13 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       // 每个页面目录定义一个入口即可，xq-multi-input 会自动加入同目录其它 .html
+      // 课件章节由 slidesInputs() 递归注册（非课件工程返回空对象）
       input: {
         index: resolve(__dirname, 'src/index.html'),
         about: resolve(__dirname, 'src/pages/about/index.html'),
         components: resolve(__dirname, 'src/pages/components/index.html'),
         contact: resolve(__dirname, 'src/pages/contact/index.html'),
+        ...slidesInputs(),
       },
     },
   },

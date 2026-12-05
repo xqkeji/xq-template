@@ -1,6 +1,7 @@
 <xq-include file="/partials/header.html" title="{{name}}" docClass=""></xq-include>
 
   <main class="container py-5">
+<!-- xq:noslides:begin -->
     <div class="p-5 mb-4 bg-light rounded-3 xq-hero">
       <div class="container-fluid py-4">
         <h1 class="display-5 fw-bold">{{name}}</h1>
@@ -43,6 +44,36 @@
       <p>在 <code>src/</code> 下编辑 HTML，保存即热更新。公共片段放在 <code>partials/</code>。</p>
       <button class="btn btn-outline-primary" type="button" onclick="alert('bootstrap 交互正常')">测试 Bootstrap 交互</button>
     </div>
+<!-- xq:noslides:end -->
+<!-- xq:slides:begin -->
+    <div class="p-5 mb-4 bg-light rounded-3 xq-hero">
+      <div class="container-fluid py-4">
+        <h1 class="display-5 fw-bold">{{name}}</h1>
+        <p class="lead mb-0">课件目录 &middot; 点击章节进入全屏教学 deck（&larr; / &rarr; 翻页，F 全屏，? 帮助）。</p>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <h5 class="card-title">第 1 章 课件骨架与规范</h5>
+            <p class="card-text">deck 布局、翻页引擎、测验交互与 PDF 导出。</p>
+            <a class="btn btn-primary mt-auto align-self-start" href="pages/slides/chapter-1/index.html">进入课件 &rarr;</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <h5 class="card-title">第 2 章 编写教学内容</h5>
+            <p class="card-text">多课件目录结构：一个章节一个 HTML 课件。</p>
+            <a class="btn btn-primary mt-auto align-self-start" href="pages/slides/chapter-2/index.html">进入课件 &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+<!-- xq:slides:end -->
   </main>
 
 <xq-include file="/partials/footer.html"></xq-include>

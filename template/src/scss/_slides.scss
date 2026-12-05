@@ -1,0 +1,150 @@
+// =====================================================================
+// 课件（deck）模式布局引擎 —— 课件模式 CSS 白名单（见 AGENTS.md 课件模式章节）
+// 分页 / 过渡 / 打印分页等效果无法用 Bootstrap 工具类实现，统一收敛在本文件；
+// 幻灯片正文内容仍必须用 Bootstrap class 排版。
+// 仅在 <body class="deck"> 的页面上生效，普通原型页面不受影响。
+// =====================================================================
+
+body.deck {
+  overflow: hidden; // 翻页由 deck 引擎接管，整页不滚动
+}
+
+// 隐藏原型骨架的导航与页脚（footer 片段保留，脚本仍由其后的注入点加载）
+body.deck > .navbar,
+body.deck > footer {
+  display: none !important;
+}
+
+// ---------------------------------------------------------------- 分页
+.deck {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(4%);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease,
+    visibility 0s linear 0.35s;
+
+  // 当前页
+  &.active {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.35s ease,
+      transform 0.35s ease;
+  }
+
+  // 已翻过的页：从左侧退场，保证反向翻页方向感正确
+  &.before {
+    transform: translateX(-4%);
+  }
+}
+
+// ------------------------------------------------------------ 点击热区
+// 左右各一条透明热区，点击翻页（底部留出导航条高度）
+.deck-zone {
+  position: fixed;
+  top: 0;
+  bottom: 3.5rem;
+  width: 12%;
+  z-index: 1025;
+  cursor: pointer;
+}
+
+.deck-zone-left { left: 0; }
+.deck-zone-right { right: 0; }
+
+// ------------------------------------------------------------ 底部导航条
+.deck-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1030;
+  padding: 0.5rem 1rem;
+  background: rgba(var(--bs-body-bg-rgb), 0.85);
+  backdrop-filter: blur(4px);
+  border-top: 1px solid var(--bs-border-color);
+
+  .progress {
+    height: 0.4rem;
+  }
+}
+
+// ------------------------------------------------------------ 深色主题
+// 投影友好的主题：覆写 Bootstrap 5.3 的核心 CSS 变量（组件大多引用它们）。
+// 需要完整深色化时，可在 <body> 上另加 data-bs-theme="dark"（需 header 片段支持）。
+body.deck.deck-theme-dark {
+  color-scheme: dark;
+  --bs-body-bg: #10151c;
+  --bs-body-bg-rgb: 16, 21, 28;
+  --bs-body-color: #e9ecef;
+  --bs-body-color-rgb: 233, 236, 239;
+  --bs-emphasis-color: #ffffff;
+  --bs-emphasis-color-rgb: 255, 255, 255;
+  --bs-border-color: #343a40;
+  --bs-secondary-bg: #1c2430;
+  --bs-secondary-bg-rgb: 28, 36, 48;
+  --bs-tertiary-bg: #161d27;
+  --bs-tertiary-bg-rgb: 22, 29, 39;
+  --bs-link-color: #6ea8fe;
+  --bs-link-color-rgb: 110, 168, 254;
+  background: var(--bs-body-bg);
+  color: var(--bs-body-color);
+}
+
+// ---------------------------------------------------------- 动效降级
+@media (prefers-reduced-motion: reduce) {
+  .slide {
+    transition: none;
+  }
+}
+
+// ---------------------------------------------------------- 打印 / PDF 分页
+// npm run pdf -- --slides 依赖本段：每张幻灯片一页，横版 16:9 由导出参数（297×167mm）决定。
+@media print {
+  body.deck {
+    overflow: visible;
+  }
+
+  .deck {
+    height: auto;
+    overflow: visible;
+  }
+
+  .slide {
+    position: static;
+    height: 160mm; // 留出页边余量
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    overflow: visible;
+    page-break-after: always;
+    break-after: page;
+
+    &:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+  }
+
+  .deck-bar,
+  .deck-zone,
+  .deck-help {
+    display: none !important;
+  }
+}

@@ -31,6 +31,9 @@ npm run pdf      # 合并 html/ 下所有页面，导出 prototype.pdf  # xq:pdf
 <!-- xq:pdf:begin -->
 | `npm run pdf` | 按 `vite.config.mjs` 入口注册顺序把所有页面合并导出为 `prototype.pdf` |
 <!-- xq:pdf:end -->
+<!-- xq:slides:begin -->
+| `npm run pdf -- --slides` | 只导出课件页（含 `.deck`），横版 16:9、每幻灯片一页 → `slides.pdf` |
+<!-- xq:slides:end -->
 
 ## 目录结构
 
@@ -43,6 +46,13 @@ src/partials/footer.html       # 公共底部
 src/ts/main.ts                 # 入口脚本（import bootstrap / bootstrap-icons 的 CSS、xq-util、样式）
 src/scss/style.scss            # 站点样式（Bootstrap 变量扩展、主题色）
 public/bootstrap/              # 构建期由 bootstrap-classic 插件拷入的 vendor JS（已 gitignore）
+<!-- xq:slides:begin -->
+src/index.html                 # 课件模式下首页即「课件目录」，卡片链入各章节
+src/pages/slides/<章节>/index.html  # 每个章节目录一个 HTML 课件（deck，自动注册入口）
+src/partials/slides/           # 可复用幻灯片版式片段（cover / two-col / quiz）
+src/scss/_slides.scss          # deck 布局引擎样式（分页 / 过渡 / 打印白名单）
+src/ts/deck.ts                 # 翻页引擎（构建期由 deck-classic 插件编译注入，已 gitignore 产物）
+<!-- xq:slides:end -->
 export-pdf.mjs                 # Playwright 合并导出 PDF  # xq:pdf
 vite.config.mjs                # xq 插件接线 + Bootstrap JS 注入 + file:// 兼容处理
 tsconfig.json                  # TypeScript 配置（src 下为 TS 入口）

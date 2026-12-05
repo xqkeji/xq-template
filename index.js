@@ -15,35 +15,49 @@ const BINARY_EXTS = new Set([
 
 // 模板目录里若残留本地构建产物 / lockfile（未清理的工作区），不应拷进新生成的工程
 const SKIP_TOP_LEVEL = new Set([
-  'node_modules', '.git', 'html', 'prototype.pdf', 'package-lock.json',
+  'node_modules', '.git', 'html', 'prototype.pdf', 'slides.pdf', 'package-lock.json',
 ])
 // 构建期由插件生成的 vendor 目录（模板自身 public/ 下用户资源仍会拷贝）
-const SKIP_GENERATED = ['public/bootstrap']
+const SKIP_GENERATED = ['public/bootstrap', 'public/deck']
 // --no-pdf 时整份不拷入的文件
 const PDF_ONLY_FILES = ['export-pdf.mjs']
+// 未加 --slides 时整份不拷入的课件（deck）文件 / 目录
+const SLIDES_ONLY_PATHS = [
+  'src/ts/deck.ts',
+  'src/scss/_slides.scss',
+  'src/pages/slides',
+  'src/partials/slides',
+]
+const isUnder = (rel, dir) => rel === dir || rel.startsWith(dir + '/')
 
-// 模板源文件里用 `# xq:pdf` / `<!-- xq:pdf -->` 标记只有 PDF 工程才该有的行，
-// 成对的 begin / end 标记整块；标记行本身在任何模式下都不输出。
+// 模板源文件里用 `xq:<tag>` 注释标记（pdf / slides ...）按模式裁剪的内容：
+// `xq:pdf:begin` / `xq:pdf:end` 成对块，`<!-- xq:pdf -->` 单行；
+// 标记行本身在任何模式下都不输出。被裁剪的 tag 见 dropTags。
 // 必须声明在顶层 await copyTemplate(...) 之前，否则 const 尚未初始化。
-const PDF_LINE = /\s*(?:<!--\s*xq:pdf|#\s*xq:pdf)(?::(begin|end))?\s*(?:-->)?\s*$/
+const MARKER = /\s*(?:<!--\s*xq:([a-z][a-z-]*)|(?:#|\/\/)\s*xq:([a-z][a-z-]*))(?::(begin|end))?\s*(?:-->)?\s*$/
 
-function applyPdfMarkers(text, drop) {
+function applyMarkers(text, dropTags) {
   const out = []
-  let depth = 0
+  const depth = Object.create(null)
   for (const line of text.split('\n')) {
     const cr = line.endsWith('\r')
     const body = cr ? line.slice(0, -1) : line
-    const mark = body.match(PDF_LINE)
+    const mark = body.match(MARKER)
     if (mark) {
-      if (mark[1] === 'begin') depth++
-      else if (mark[1] === 'end') depth = Math.max(0, depth - 1)
-      else if (depth === 0) {
-        const rest = body.replace(PDF_LINE, '')
-        if (!drop && rest.trim() !== '') out.push(rest + (cr ? '\r' : ''))
+      const tag = mark[1] || mark[2]
+      if (mark[3] === 'begin') depth[tag] = (depth[tag] || 0) + 1
+      else if (mark[3] === 'end') depth[tag] = Math.max(0, (depth[tag] || 0) - 1)
+      else if (!depth[tag]) {
+        const rest = body.replace(MARKER, '')
+        if (!dropTags.has(tag) && rest.trim() !== '') out.push(rest + (cr ? '\r' : ''))
       }
       continue
     }
-    if (drop && depth > 0) continue
+    let dropped = false
+    for (const tag of Object.keys(depth)) {
+      if (depth[tag] > 0 && dropTags.has(tag)) { dropped = true; break }
+    }
+    if (dropped) continue
     out.push(line)
   }
   return out.join('\n')
@@ -67,15 +81,26 @@ const HELP = `xq-template — 基于 Vite + xq 插件的 HTML 产品原型脚手
   node xq-template/index.js <project-name> [选项]      (本地, 未发布时)
 
 选项:
-  --install    脚手架生成后自动执行 npm install
-  --no-pdf     不启用 PDF 导出: 不拷 export-pdf.mjs, 去掉 pdf 脚本与 playwright / pdf-lib
-  -h, --help   显示本帮助
+  --install       脚手架生成后自动执行 npm install
+  --no-pdf        不启用 PDF 导出: 不拷 export-pdf.mjs, 去掉 pdf 脚本与 playwright / pdf-lib
+  --slides, --ppt 启用课件(deck)模式: 拷入 slides 页面 / deck 引擎 / _slides.scss / 版式片段
+  -h, --h, --help 显示本帮助
 
-注意: 经 npm 传选项要加 -- 分隔, 否则 npm 会先把它吃掉:
-  npm create xq-template my-prototype -- --no-pdf
+帮助提示: npm create xq-template --help 会被 npm 自身拦截(打印 npm 的 init 帮助),
+  看不到本脚手架帮助。想看脚手架帮助, 用以下任一方式:
+    npm create xq-template                    # 不带项目名, 直接打印本帮助
+    npm create xq-template -- --help          # 加 -- 分隔把 --help 透传给脚手架
+    node xq-template/index.js --help          # 本地直连脚本
+
+npm 传选项的两种方式（--slides / --ppt 等自定义 flag 会被 npm 吞成 npm_config_* 环境变量，
+脚手架已自动识别，因此加不加 -- 分隔都能生效）:
+  npm create xq-template my-course --slides          # 直接写，走 npm_config_slides
+  npm create xq-template my-course -- --slides       # 加 -- 分隔，走 argv
 
 示例:
   npm create xq-template my-prototype
+  npm create xq-template my-course --slides
+  npm create xq-template my-course --ppt --install
   cd my-prototype && npm install && npm run dev
 
 生成的工程包含:
@@ -85,6 +110,7 @@ const HELP = `xq-template — 基于 Vite + xq 插件的 HTML 产品原型脚手
   · xq-util                 基础工具库
   · bootstrap               最新版 UI 框架
   · export-pdf.mjs          用 Playwright 把所有页面合并导出为一个 PDF（--no-pdf 时不含）
+  · deck 课件模式           单页幻灯片 + classic script 翻页引擎（--slides / --ppt 时含，见 AGENTS.md 第 8 节）
 `
 
 function fail(msg) {
@@ -93,22 +119,43 @@ function fail(msg) {
 }
 
 const args = process.argv.slice(2)
-if (!args.length || args.includes('-h') || args.includes('--help')) {
+
+// npm 会把自定义 flag（如 --slides）吞成 npm_config_<name> 环境变量而非透传到 argv，
+// 因此这里同时检查 argv 与这些环境变量，使 `npm create xq-template x --slides` 无需 -- 分隔。
+const envOn = (name) => {
+  const v = process.env['npm_config_' + name]
+  return v !== undefined && v !== '' && v !== 'false' && v !== '0'
+}
+
+// 帮助：无项目名，或 -h / --help / --h（含 npm 吞成环境变量、或经 -- 分隔透传两种形式）。
+// 注意：`npm create xq-template --help` 会被 npm 自身拦截打印 npm 的帮助，
+// 拿不到本脚手架帮助；请用 `npm create xq-template`（不带项目名）或 `... -- --help`。
+const wantsHelp = !args.length ||
+  args.includes('-h') || args.includes('--help') || args.includes('--h') ||
+  envOn('help') || envOn('h')
+if (wantsHelp) {
   console.log(HELP)
   process.exit(args.length ? 0 : 1)
 }
 
-const FLAGS = new Set(['--install', '--no-pdf'])
+const FLAGS = new Set(['--install', '--no-pdf', '--slides', '--ppt', '--h'])
 const unknown = args.filter((a) => a.startsWith('-') && !FLAGS.has(a))
 if (unknown.length) {
   fail(`未知参数: ${unknown.join(' ')}\n` +
     `  可用参数: ${[...FLAGS].join(' / ')}\n` +
-    '  经 npm 传选项要加 -- 分隔，例如: npm create xq-template my-prototype -- --no-pdf')
+    '  经 npm 传选项可加 -- 分隔，也可依赖 npm_config_* 环境变量自动识别')
 }
 
 const projectName = args.find((a) => !a.startsWith('-')) ?? ''
-const doInstall = args.includes('--install')
-const skipPdf = args.includes('--no-pdf')
+const doInstall = args.includes('--install') || envOn('install')
+const skipPdf = args.includes('--no-pdf') || envOn('no_pdf') || envOn('no-pdf')
+const withSlides = args.includes('--slides') || args.includes('--ppt') || envOn('slides') || envOn('ppt')
+// 标记裁剪集合：未启用的模式对应的 xq:<tag> 块 / 行整块删除；
+// noslides = 仅原型模式输出的内容（如首页原型介绍），--slides 时被裁掉
+const dropTags = new Set()
+if (skipPdf) dropTags.add('pdf')
+if (!withSlides) dropTags.add('slides')
+if (withSlides) dropTags.add('noslides')
 const targetDir = path.resolve(process.cwd(), projectName)
 
 if (!/^[\w.-]+$/.test(projectName)) {
@@ -127,6 +174,7 @@ const placeholders = {
 await copyTemplate(TEMPLATE_DIR, targetDir, placeholders)
 console.log(`✓ 已创建项目: ${projectName}`)
 if (skipPdf) console.log('· 按 --no-pdf 生成: 不含 export-pdf.mjs、pdf 脚本与 playwright / pdf-lib')
+if (withSlides) console.log('· 已启用课件(deck)模式: 含课件页 src/pages/slides/、deck 引擎与版式片段（见 AGENTS.md 第 8 节）')
 
 if (doInstall) {
   console.log('\n正在执行 npm install ...')
@@ -135,7 +183,8 @@ if (doInstall) {
 }
 
 const pdfStep = skipPdf ? '' : '\n  npm run pdf          # 合并导出 prototype.pdf（首次需: npx playwright install chromium）'
-console.log(`\n下一步:\n  cd ${projectName}\n  npm install          # 若未加 --install\n  npm run dev          # 启动开发服务器\n  npm run build        # 构建 HTML 页面${pdfStep}`)
+const slidesStep = withSlides && !skipPdf ? '\n  npm run pdf -- --slides   # 课件页横版 16:9 导出 slides.pdf' : ''
+console.log(`\n下一步:\n  cd ${projectName}\n  npm install          # 若未加 --install\n  npm run dev          # 启动开发服务器\n  npm run build        # 构建 HTML 页面${pdfStep}${slidesStep}`)
 
 async function copyTemplate(src, dest, ph) {
   await fs.mkdir(dest, { recursive: true })
@@ -146,6 +195,7 @@ async function copyTemplate(src, dest, ph) {
     const rel = path.relative(TEMPLATE_DIR, s).split(path.sep).join('/')
     if (SKIP_GENERATED.includes(rel)) continue
     if (skipPdf && PDF_ONLY_FILES.includes(rel)) continue
+    if (!withSlides && SLIDES_ONLY_PATHS.some((p) => isUnder(rel, p))) continue
     const d = path.join(dest, e.name)
     if (e.isDirectory()) {
       await copyTemplate(s, d, ph)
@@ -161,7 +211,7 @@ async function copyFileWithReplace(src, dest, ph, rel) {
     return
   }
   let content = await fs.readFile(src, 'utf8')
-  content = applyPdfMarkers(content, skipPdf)
+  content = applyMarkers(content, dropTags)
   if (skipPdf && rel === 'package.json') content = dropPdfJsonKeys(content)
   for (const [k, v] of Object.entries(ph)) {
     content = content.split(`{{${k}}}`).join(v)

@@ -1,0 +1,107 @@
+<xq-include file="/partials/header.html" title="第1章 课件骨架与规范" docClass="deck deck-theme-dark"></xq-include>
+
+<div class="deck">
+
+  <xq-include file="/partials/slides/cover.html"></xq-include>
+
+  <!-- 目录页 -->
+  <section class="slide">
+    <div class="container py-4">
+      <h2 class="display-6 fw-bold mb-4">本章目录</h2>
+      <ol class="list-group list-group-numbered fs-5 col-lg-8">
+        <li class="list-group-item">deck 骨架：文件结构与运行方式</li>
+        <li class="list-group-item">版式规范：Bootstrap class 排版</li>
+        <li class="list-group-item">代码演示：deck 引擎如何注入</li>
+        <li class="list-group-item">对照表：原型模式 vs 课件模式</li>
+        <li class="list-group-item">随堂测验</li>
+      </ol>
+    </div>
+  </section>
+
+  <xq-include file="/partials/slides/two-col.html"></xq-include>
+
+  <!-- 代码页 -->
+  <section class="slide">
+    <div class="container py-4">
+      <h2 class="display-6 fw-bold mb-2">
+        代码演示
+        <span class="badge text-bg-secondary align-middle">vite.config.mjs</span>
+      </h2>
+      <p class="text-secondary">deck-classic 插件把 <code>src/ts/deck.ts</code> 编译为 IIFE，以 classic script 注入课件页：</p>
+      <pre class="bg-body-tertiary border rounded p-3 fs-6"><code>if (existsSync(resolve(cfg.root, 'ts/deck.ts'))) {
+  const out = ts.transpileModule(code, {
+    compilerOptions: { target: 'ES2020', module: 'None' },
+  })
+  writeFileSync(dest, out.outputText)
+}</code></pre>
+      <div class="alert alert-info mb-0" role="alert">
+        这样 <code>file://</code> 双击打开 <code>html/pages/slides/&lt;章节&gt;/index.html</code> 时翻页依然可用。
+      </div>
+    </div>
+  </section>
+
+  <!-- 对照表页 -->
+  <section class="slide">
+    <div class="container py-4">
+      <h2 class="display-6 fw-bold mb-4">原型模式 vs 课件模式</h2>
+      <table class="table table-striped table-hover align-middle">
+        <thead>
+          <tr><th>维度</th><th>原型模式</th><th>课件模式（deck）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>页面模型</td><td>文档型多页，navbar + footer</td><td>单页 deck，<code>.slide</code> 逐页切换</td></tr>
+          <tr><td>翻页方式</td><td>链接跳转整页刷新</td><td>键盘 / 热区 / hash 深链，无刷新</td></tr>
+          <tr><td>自有 JS</td><td>main.ts（module，file:// 不执行）</td><td>deck.ts（classic script，file:// 可执行）</td></tr>
+          <tr><td>PDF 导出</td><td>A4 竖版，每文件一页</td><td><code>npm run pdf -- --slides</code> 横版 16:9</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <xq-include file="/partials/slides/quiz.html"></xq-include>
+
+</div>
+
+<!-- 左右点击热区 -->
+<div class="deck-zone deck-zone-left" title="上一页"></div>
+<div class="deck-zone deck-zone-right" title="下一页"></div>
+
+<!-- 底部导航条：返回 + 进度 + 页码 + 控制按钮 -->
+<nav class="deck-bar">
+  <div class="d-flex align-items-center gap-3">
+    <a class="btn btn-sm btn-outline-secondary" href="../../../index.html" title="返回课件目录"><i class="bi bi-list-ul"></i></a>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="prev" title="上一页 (←)">&lsaquo;</button>
+    <div class="progress flex-grow-1" role="progressbar" aria-label="翻页进度">
+      <div class="progress-bar" style="width: 0%"></div>
+    </div>
+    <span class="deck-counter small text-secondary">1 / 1</span>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="next" title="下一页 (→)">&rsaquo;</button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="full" title="全屏 (F)"><i class="bi bi-arrows-fullscreen"></i></button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="help" title="帮助 (?)">?</button>
+  </div>
+</nav>
+
+<!-- 帮助模态框 -->
+<div class="modal fade deck-help" id="deckHelp" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">课件操作说明</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-sm align-middle mb-0">
+          <tbody>
+            <tr><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd> / <kbd>空格</kbd></td><td>上一页 / 下一页</td></tr>
+            <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>跳到第一页 / 最后一页</td></tr>
+            <tr><td><kbd>F</kbd></td><td>进入 / 退出全屏</td></tr>
+            <tr><td><kbd>?</kbd></td><td>打开本帮助</td></tr>
+            <tr><td><code>#/页码</code></td><td>地址栏深链定位，如 <code>#/5</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<xq-include file="/partials/footer.html"></xq-include>

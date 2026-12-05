@@ -1,14 +1,17 @@
 // 把所有构建产物（html/）下的 HTML 页面合并导出为一个 PDF。
 // 页面顺序以 vite.config.mjs 里 build.rollupOptions.input 的注册顺序为准，
 // 未被注册（由 xq-multi-input 目录扫描带入）的页面按路径排在末尾。
+// 课件模式：npm run pdf -- --slides 只导出含 .deck 的课件页，
+// 按横版 16:9（297×167mm）分页，依赖 _slides.scss 的 @media print 规则。
 // 依赖: playwright（首次需 npx playwright install chromium）+ pdf-lib
 import { chromium } from 'playwright'
-import { readdirSync, existsSync, writeFileSync } from 'node:fs'
+import { readdirSync, existsSync, writeFileSync, readFileSync } from 'node:fs'
 import { join, extname, resolve, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { PDFDocument } from 'pdf-lib'
 
-const OUTPUT = 'prototype.pdf'
+const OUTPUT = process.argv.includes('--slides') ? 'slides.pdf' : 'prototype.pdf'
+const SLIDES_MODE = process.argv.includes('--slides')
 const toPosix = (p) => p.split(sep).join('/')
 
 // 读 vite.config.mjs 拿 root / outDir / 入口注册顺序；读不到则退回按路径排序
@@ -76,8 +79,15 @@ if (htmlFiles.length === 0) {
   process.exit(1)
 }
 
-console.log(`发现 ${htmlFiles.length} 个页面，按注册顺序渲染 PDF：`)
-for (const file of htmlFiles) console.log(`  · ${toPosix(relative(OUT_DIR, file))}`)
+const isDeckFile = (file) => /class="[^"]*\bdeck\b/.test(readFileSync(file, 'utf8'))
+const deckFiles = SLIDES_MODE ? htmlFiles.filter(isDeckFile) : htmlFiles
+if (SLIDES_MODE && deckFiles.length === 0) {
+  console.error('✗ --slides 模式未找到任何课件页（含 .deck 容器），请先确认课件页已构建')
+  process.exit(1)
+}
+
+console.log(`发现 ${deckFiles.length} 个页面，按注册顺序渲染 PDF：`)
+for (const file of deckFiles) console.log(`  · ${toPosix(relative(OUT_DIR, file))}`)
 console.log('')
 
 const browser = await chromium.launch().catch((err) => {
@@ -87,7 +97,7 @@ const browser = await chromium.launch().catch((err) => {
 })
 const merged = await PDFDocument.create()
 
-for (const file of htmlFiles) {
+for (const file of deckFiles) {
   const page = await browser.newPage()
   await page.goto(pathToFileURL(file).href, { waitUntil: 'load' })
   // 等待字体/异步资源就绪，避免 PDF 中文/图标缺失
@@ -95,11 +105,21 @@ for (const file of htmlFiles) {
     .evaluate(() => (document.fonts ? document.fonts.ready : true))
     .catch(() => {})
   await page
-    .pdf({
-      format: 'A4',
-      printBackground: true,
-      margin: { top: '12mm', bottom: '12mm', left: '10mm', right: '10mm' },
-    })
+    .pdf(
+      SLIDES_MODE
+        ? {
+            // 横版 16:9，分页由 _slides.scss 的 @media print 控制（每张 .slide 一页）
+            width: '297mm',
+            height: '167mm',
+            printBackground: true,
+            margin: { top: '0', bottom: '0', left: '0', right: '0' },
+          }
+        : {
+            format: 'A4',
+            printBackground: true,
+            margin: { top: '12mm', bottom: '12mm', left: '10mm', right: '10mm' },
+          },
+    )
     .then(async (buf) => {
       const doc = await PDFDocument.load(buf)
       const pages = await merged.copyPages(doc, doc.getPageIndices())

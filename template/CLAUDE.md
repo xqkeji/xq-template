@@ -63,3 +63,18 @@
 - **导出 PDF**：`npm run pdf` 用 Playwright 把 `html/` 下所有页面合并导出为单个 `prototype.pdf`（A4、保留背景色）。**页面顺序跟随 `vite.config.mjs` 里 `build.rollupOptions.input` 的注册顺序**（不是文件名字母序）——要调整 PDF 章节顺序就改入口注册顺序；未注册的游离 HTML 会按路径排在末尾。首次需安装浏览器内核：`npx playwright install chromium`。导出前必须先 `npm run build`。 <!-- xq:pdf -->
 - **AI 工具预览约定**：当 AI（WorkBuddy / Trae 等会读取本文件或其 `CLAUDE.md` 副本的工具）需要向用户展示某个页面时，**应提供 dev server URL（如 http://localhost:5173/<页面路径>）或 build 后的 `html/<页面>` 产物路径，而不要直接传 `src/` 下的源文件路径**——否则内置预览会被当作未解析源文件打开，呈现破页面。若 dev server 未启动，先执行 `npm run dev` 再提供 URL。
 - 生成器（`xq-template/index.js`）会把本仓库 `AGENTS.md` 与 `CLAUDE.md` 一并拷贝到新项目，因此以上约定对所有由本模板生成的项目自动生效。
+<!-- xq:slides:begin -->
+
+## 8. 课件模式（deck）
+本项目启用了课件（幻灯片）模式，生成 / 修改教学课件页时必须遵守：
+- **一个课件 = 一个章节目录**：每个 HTML 课件放在 `src/pages/slides/<章节名>/index.html`（如 `chapter-1`、`chapter-2`），彼此独立。`vite.config.mjs` 的 `slidesInputs()` 会递归扫描该目录并自动注册每个章节入口，**新增章节无需改任何配置**（章节顺序按目录名排序，也是 PDF 导出的章节顺序）。
+- **课件目录页是首页 `src/index.html`**：`--slides` 生成时首页即「课件列表」，用 Bootstrap 卡片列出各章节，链接**用相对路径** `pages/slides/<章节>/index.html` 进入（不要用 `/` 开头，保证 `file://` 双击也能跳）。新增章节要同步在首页加一张卡片。
+- **课件页结构**：`<body class="deck deck-theme-dark">`（通过 header include 的 `docClass` 传入）。每张幻灯片是一个 `<section class="slide">`，放在 `.deck` 容器内；幻灯片**内部**排版仍一律用 Bootstrap class（第 1、4 节规则不变）。课件页底部 `deck-bar` 有一个 `href="../../../index.html"` 的「返回目录」按钮（章节在 `pages/slides/<章节>/` 下，向上三级即产物根首页），照抄不要改路径层级。
+- **CSS 白名单**：分页、过渡、热区、底部导航条、深色主题、打印分页等 deck 效果只允许写在 `src/scss/_slides.scss`（由 `style.scss` 的 `@use 'slides'` 引入）。这是对第 1 节「禁止手写布局 CSS」的唯一课件模式豁免——但仅限该文件，且不得影响非 deck 页面（所有规则都挂在 `body.deck` / `.deck` / `.slide` 选择器下）。
+- **翻页引擎**：`src/ts/deck.ts` 由 `vite.config.mjs` 的 `deck-classic` 插件用 typescript 转译为 IIFE，输出 `public/deck/deck.js`，以 classic `<script defer>` 注入 `pages/slides` 下的每个课件页——**因此 deck.ts 里禁止写 import / export**（无模块系统，Bootstrap API 用 `window.bootstrap`）。`public/deck/` 与 `public/bootstrap/` 一样是构建生成物，已 gitignore，不要手工编辑或提交。
+- **deck 提供的钩子**（样式与交互依赖这些 class / 属性，新增幻灯片时沿用）：`.slide.active` / `.slide.before`（引擎切换，勿手写）、`.deck-zone-left|right`（点击热区）、`.deck-bar` + `.progress-bar` + `.deck-counter`（底部导航条）、`[data-deck="prev|next|help|full"]`（控制按钮）、`#deckHelp`（帮助模态框）、`.quiz-option[data-correct]` + `.quiz-feedback`（测验页反馈）。
+- **版式片段**：可复用版式放 `src/partials/slides/`（cover / two-col / quiz 为范例），用 `<xq-include file="/partials/slides/xxx.html">` 静态复用；片段本身要写成完整的 `<section class="slide">…</section>`，注意第 3 节的 include 变量坑。片段是通用静态文案，章封面等含章节专名的页建议直接写在页面里。
+- **新增幻灯片**：在对应章节的 `.deck` 内加 `<section class="slide">` 即可，deck 引擎自动纳管（页码 / 进度 / 深链 `#/n`）；不需要改 TS。
+- **导出 PDF**：`npm run pdf -- --slides` 只导出含 `.deck` 的课件页（首页目录页不含 deck，自动排除），横版 16:9（297×167mm），每张 `.slide` 一页（依赖 `_slides.scss` 的 `@media print` 规则），章节顺序即注册顺序，输出 `slides.pdf`；不带 `--slides` 仍是原有 A4 竖版行为。导出前必须先 `npm run build`。
+- **验收**：课件页必须验证 `file://` 双击 `html/pages/slides/<章节>/index.html` 可翻页、可返回目录（classic script 不受 module 限制）；dev 下改 `deck.ts` 会自动重编译，刷新即生效。
+<!-- xq:slides:end -->

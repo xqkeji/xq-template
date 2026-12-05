@@ -1,6 +1,6 @@
 # create-xq-template
 
-基于 **Vite 8** + xq 插件体系的 **HTML 产品原型**脚手架。一条命令生成一个自带多页面、片段复用、版权信息生成、并可一键导出 PDF 的原型工程（不需要 PDF 导出可加 `--no-pdf`）。
+基于 **Vite 8** + xq 插件体系的 **HTML 产品原型**脚手架。一条命令生成一个自带多页面、片段复用、版权信息生成、并可一键导出 PDF 的原型工程（不需要 PDF 导出可加 `--no-pdf`）。加 `--slides`（别名 `--ppt`）则生成**教学课件（deck）**工程：首页为课件目录，每个章节是一个全屏 HTML 课件，支持键盘翻页、进度条、深链与横版 PDF 导出。
 
 ## 包含的依赖
 
@@ -18,17 +18,21 @@
 
 ### 发布到 npm 之后
 ```bash
-npm create xq-template my-prototype
-npm create xq-template my-prototype -- --no-pdf    # 不要 PDF 导出
+npm create xq-template my-prototype                 # 产品原型工程
+npm create xq-template my-prototype -- --no-pdf     # 不要 PDF 导出
+npm create xq-template my-course --slides           # 教学课件（deck）工程
+npm create xq-template my-course --ppt --install    # --ppt 是 --slides 的别名，顺带自动装依赖
 ```
 
-> 经 npm 传选项要加 `--` 分隔，否则 npm 会先吃掉它（`npm create xq-template my-prototype --no-pdf` 报 `Unknown cli flag: --pdf`）。
+> **关于 `--` 分隔**：`--slides` / `--ppt` / `--install` 这类自定义选项，npm 会把它吞成 `npm_config_*` 环境变量而非透传到 argv；脚手架已自动识别这些环境变量，所以**加不加 `--` 都能生效**（`npm create xq-template my-course --slides` 与 `... -- --slides` 等价）。`--no-pdf` 建议仍加 `--` 分隔（npm 对 `--no-*` 取反的处理不同）。
 
 ### 本地（未发布时）
 ```bash
 # 在 npm 工作区根目录执行
 node xq-template/index.js my-prototype
 node xq-template/index.js my-prototype --no-pdf
+node xq-template/index.js my-course --slides          # 或 --ppt
+node xq-template/index.js my-course --ppt --install   # 本地直连脚本，选项直接写即可
 ```
 
 > `npm create ./xq-template` 这类本地路径写法在 npm 12 已不被支持（`EUNSUPPORTED: Unrecognized initializer`），本地调试请直连脚本。
@@ -39,9 +43,12 @@ node xq-template/index.js my-prototype --no-pdf
 | --- | --- |
 | `--install` | 生成后自动执行 `npm install` |
 | `--no-pdf` | 不启用 PDF 导出：不拷 `export-pdf.mjs`，去掉 `pdf` 脚本与 `playwright` / `pdf-lib`，同时不生成 README / AGENTS.md / 首页里与 PDF 相关的说明 |
-| `-h`, `--help` | 显示用法与选项 |
+| `--slides`, `--ppt` | 启用课件（deck）模式：拷入课件目录页、`src/pages/slides/<章节>/` 示例课件、`deck.ts` 翻页引擎、`_slides.scss` 布局与 `src/partials/slides/` 版式片段，并在 README / AGENTS.md 补充课件说明、首页改为课件目录 |
+| `-h`, `--h`, `--help` | 显示用法与选项 |
 
-### 生成后
+> **查看脚手架帮助**：`npm create xq-template --help` 会被 **npm 自身拦截**（打印的是 npm 的 `init` 帮助，不是脚手架的）。要看脚手架帮助请用 `npm create xq-template`（不带项目名）或 `npm create xq-template -- --help`；本地直连脚本用 `node xq-template/index.js --help`。
+
+### 生成后（产品原型）
 ```bash
 cd my-prototype
 npm install
@@ -49,6 +56,17 @@ npm run dev        # 启动开发服务器，编辑 src/ 与 pages/ 下的 HTML
 npm run build      # 构建所有 HTML 页面到 html/
 npm run pdf        # 合并 html/ 下所有页面导出为 prototype.pdf
 ```
+
+### 生成后（课件 `--slides` / `--ppt`）
+```bash
+cd my-course
+npm install
+npm run dev        # 首页即课件目录，点卡片进入各章节全屏 deck
+npm run build      # 构建所有页面（含各章节课件）到 html/
+npm run pdf -- --slides   # 只导出课件页，横版 16:9、每幻灯片一页 → slides.pdf
+```
+
+> 课件模式下双击 `html/index.html` 即可离线浏览目录并进入各章节；章节课件在 `html/pages/slides/<章节>/index.html`，`file://` 下翻页 / 测验 / 返回均可用。新增章节：建 `src/pages/slides/<新章节>/index.html`（照抄示例骨架）并在首页加一张卡片，入口与翻页引擎会自动接管。
 
 > 首次使用 `npm run pdf` 前需安装一次浏览器内核：
 > ```bash
@@ -62,18 +80,22 @@ npm run pdf        # 合并 html/ 下所有页面导出为 prototype.pdf
 ```
 my-prototype/
 ├─ src/                          # 源码根（Vite root = 'src'）
-│  ├─ index.html                 # 首页
+│  ├─ index.html                 # 首页（课件模式下为课件目录页）
 │  ├─ pages/
 │  │  ├─ about/index.html        # 关于页
 │  │  ├─ components/index.html   # 组件样板间（Bootstrap 组件范例）
-│  │  └─ contact/index.html      # 联系页（新增页面加子目录即可）
+│  │  ├─ contact/index.html      # 联系页（新增页面加子目录即可）
+│  │  └─ slides/                 # 【--slides】各章节目录 = 一个 HTML 课件（chapter-1 / chapter-2 ...）
 │  ├─ partials/
 │  │  ├─ header.html             # 公共头部（导航）
-│  │  └─ footer.html             # 公共底部
+│  │  ├─ footer.html             # 公共底部
+│  │  └─ slides/                 # 【--slides】可复用幻灯片版式片段（cover / two-col / quiz）
 │  ├─ ts/
-│  │  └─ main.ts                 # 入口脚本（TypeScript：引入 bootstrap / xq-util）
+│  │  ├─ main.ts                 # 入口脚本（TypeScript：引入 bootstrap / xq-util）
+│  │  └─ deck.ts                 # 【--slides】翻页引擎（classic script 注入，file:// 可用）
 │  ├─ scss/
-│  │  └─ style.scss              # 样式（Sass / SCSS）
+│  │  ├─ style.scss              # 样式（Sass / SCSS）
+│  │  └─ _slides.scss            # 【--slides】deck 布局引擎（分页 / 过渡 / 打印白名单）
 │  └─ vite-env.d.ts             # Vite 类型声明
 ├─ .github/
 │  └─ copilot-instructions.md   # AI 助手（GitHub Copilot）开发约定
@@ -82,9 +104,11 @@ my-prototype/
 ├─ LICENSE                       # 双授权文本（AGPL-3.0-only 或 xqkeji 商业授权）
 ├─ tsconfig.json                 # TypeScript 配置
 ├─ export-pdf.mjs                # Playwright 合并导出 PDF（--no-pdf 时不生成）
-├─ vite.config.mjs               # 三个 xq 插件接线
+├─ vite.config.mjs               # 三个 xq 插件接线（--slides 时含 deck-classic 注入与章节入口扫描）
 └─ package.json
 ```
+
+> 标注 **【--slides】** 的文件仅在课件模式（`--slides` / `--ppt`）生成；产品原型工程不含这些文件，`vite.config.mjs` 中的课件相关逻辑会自动失效。
 
 ## 新增一个页面
 
@@ -95,3 +119,9 @@ my-prototype/
    ```
    `vite-plugin-xq-multi-input` 会自动把它纳入构建；
 3. 页面内用 `<xq-include file="/partials/header.html"></xq-include>` 复用公共片段。
+
+## 新增一个课件章节（`--slides` / `--ppt` 工程）
+
+1. 在 `src/pages/slides/` 下新建章节目录，例如 `src/pages/slides/chapter-3/index.html`（照抄 `chapter-2` 骨架，`docClass="deck deck-theme-dark"`，正文用 `<section class="slide">` 逐页写）；
+2. **无需改 `vite.config.mjs`**——`slidesInputs()` 会递归扫描该目录自动注册入口，`deck-classic` 插件自动注入翻页引擎；
+3. 在首页 `src/index.html` 的课件目录里加一张卡片，链接用**相对路径** `pages/slides/chapter-3/index.html`（保证 `file://` 双击也能跳）。
