@@ -125,3 +125,8 @@ my-prototype/
 1. 在 `src/pages/slides/` 下新建章节目录，例如 `src/pages/slides/chapter-3/index.html`（照抄 `chapter-2` 骨架，`docClass="deck deck-theme-dark"`，正文用 `<section class="slide">` 逐页写）；
 2. **无需改 `vite.config.mjs`**——`slidesInputs()` 会递归扫描该目录自动注册入口，`deck-classic` 插件自动注入翻页引擎；
 3. 在首页 `src/index.html` 的课件目录里加一张卡片，链接用**相对路径** `pages/slides/chapter-3/index.html`（保证 `file://` 双击也能跳）。
+
+## 发布与维护
+
+- **发布流程与检查约定**见 [RELEASE.md](file:///f:/docker/code/npm/xq-template/RELEASE.md)：推送 `v*` tag 即经 GitHub Actions（OIDC Trusted Publishing）触发 `npm publish`，**打 tag 前须按清单完成版本号 / CHANGELOG / 语法与双模式生成 / `file://` 翻页等自检**。
+- **历史变更**见 [CHANGELOG.md](file:///f:/docker/code/npm/xq-template/CHANGELOG.md)（Keep a Changelog 格式，每次发版顶部补一条）。
