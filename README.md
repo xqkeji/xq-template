@@ -1,6 +1,6 @@
 # create-xq-template
 
-基于 **Vite 8** + xq 插件体系的 **HTML 产品原型**脚手架。一条命令生成一个自带多页面、片段复用、版权信息生成、并可一键导出 PDF 的原型工程（不需要 PDF 导出可加 `--no-pdf`）。加 `--slides`（别名 `--ppt`）则生成**教学课件（deck）**工程：首页为课件目录，每个章节是一个全屏 HTML 课件，支持键盘/触摸翻页、页内目录（M 键）、要点逐步显示、演讲者备注（N 键）、测验计分（localStorage 持久化）、沉浸模式（I 键）、跨章节上一章/下一章、8 套配色主题、代码高亮、深链、固定 16:9 舞台，以及带书签的横版 PDF 导出。
+基于 **Vite 8** + xq 插件体系的 **HTML 产品原型**脚手架。一条命令生成一个自带多页面、片段复用、版权信息生成、并可一键导出 PDF 的原型工程（不需要 PDF 导出可加 `--no-pdf`）。加 `--ppt`（别名 `--slides`）则生成**教学课件（deck）**工程：首页为课件目录，**一次授课对应一个全屏 HTML 课件**（`src/pages/ppt/NN-标题/`），并附 `docs/` 教学文档底稿约定（大纲 / 授课计划 / 教案 / 教材，`.md` 不进构建产物）。课件支持键盘/触摸翻页、页内目录（M 键）、要点逐步显示、演讲者备注（N 键）、测验计分（localStorage 持久化）、沉浸模式（I 键）、跨课时上一章/下一章、8 套配色主题、代码高亮、深链、固定 16:9 舞台，以及带书签的横版 PDF 导出。
 
 ## 包含的依赖
 
@@ -20,18 +20,18 @@
 ```bash
 npm create xq-template my-prototype                 # 产品原型工程
 npm create xq-template my-prototype -- --no-pdf     # 不要 PDF 导出
-npm create xq-template my-course -- --slides        # 教学课件（deck）工程
-npm create xq-template my-course -- --ppt --install # --ppt 是 --slides 的别名，顺带自动装依赖
+npm create xq-template my-course -- --ppt           # 教学课件（deck）工程
+npm create xq-template my-course -- --ppt --install # --slides 是 --ppt 的别名，顺带自动装依赖
 ```
 
-> **关于 `--` 分隔**：`--slides` / `--ppt` / `--install` 是脚手架自定义选项。**npm 12 起会把未知 flag 直接拒绝**（`EUNKNOWNCONFIG: Unknown cli flag`，脚手架不会被执行），因此 `npm create` 方式**必须加 `--` 分隔**透传。npm 11 及更早可不加（npm 会吞成 `npm_config_*` 环境变量，脚手架已自动识别）。也可用不校验未知 flag 的 `npx create-xq-template my-course --slides`。最省事的写法是不带任何 flag 的 `npm create xq-template my-course`——交互式终端会提问选择「产品原型 / 教学课件 deck」。`--no-pdf` 在 npm 11 也建议加 `--`（npm 对 `--no-*` 取反的处理不同）。
+> **关于 `--` 分隔**：`--ppt`（别名 `--slides`）、`--install` 是脚手架自定义选项。**npm 12 起会把未知 flag 直接拒绝**（`EUNKNOWNCONFIG: Unknown cli flag`，脚手架不会被执行），因此 `npm create` 方式**必须加 `--` 分隔**透传。npm 11 及更早可不加（npm 会吞成 `npm_config_*` 环境变量，脚手架已自动识别）。也可用不校验未知 flag 的 `npx create-xq-template my-course --ppt`。最省事的写法是不带任何 flag 的 `npm create xq-template my-course`——交互式终端会提问选择「产品原型 / 教学课件 deck」。`--no-pdf` 在 npm 11 也建议加 `--`（npm 对 `--no-*` 取反的处理不同）。
 
 ### 本地（未发布时）
 ```bash
 # 在 npm 工作区根目录执行
 node xq-template/index.js my-prototype
 node xq-template/index.js my-prototype --no-pdf
-node xq-template/index.js my-course --slides          # 或 --ppt
+node xq-template/index.js my-course --ppt            # 或 --slides（别名）
 node xq-template/index.js my-course --ppt --install   # 本地直连脚本，选项直接写即可
 ```
 
@@ -45,7 +45,7 @@ node xq-template/index.js my-course --ppt --install   # 本地直连脚本，选
 | --- | --- |
 | `--install` | 生成后自动执行 `npm install` |
 | `--no-pdf` | 不启用 PDF 导出：不拷 `export-pdf.mjs`，去掉 `pdf` 脚本与 `playwright` / `pdf-lib`，同时不生成 README / AGENTS.md / 首页里与 PDF 相关的说明 |
-| `--slides`, `--ppt` | 启用课件（deck）模式：拷入课件目录页、`src/pages/slides/<章节>/` 示例课件、`deck.ts` 翻页引擎（页内目录 / fragment 逐步显示 / 演讲者备注 / 测验计分 / 沉浸模式 / 跨章节导航 / 触摸 / 数字键 / 固定舞台）、`_slides.scss` 布局与 8 套主题、`src/partials/slides/` 版式片段（含 deck-ui 公共骨架），highlight.js 代码高亮与带书签的 `--slides` PDF 导出，并在 README / AGENTS.md 补充课件说明、首页改为课件目录 |
+| `--ppt`, `--slides` | 启用课件（deck）模式：拷入课件目录页、`src/pages/ppt/NN-标题/` 示例课件、`deck.ts` 翻页引擎（页内目录 / fragment 逐步显示 / 演讲者备注 / 测验计分 / 沉浸模式 / 跨课时导航 / 触摸 / 数字键 / 固定舞台）、`_ppt.scss` 布局与 8 套主题、`src/partials/ppt/` 版式片段（含 deck-ui 公共骨架）、`docs/` 教学文档骨架（大纲 / 授课计划 / 教案 / 教材，`.md` 不进构建产物），highlight.js 代码高亮与带书签的 `npm run pdf -- --ppt` 导出，并在 README / AGENTS.md 第 8、9 节补充课件与文档流水线说明、首页改为课件目录 |
 | `-h`, `--h`, `--help` | 显示用法与选项 |
 
 > **查看脚手架帮助**：`npm create xq-template -h` / `--help` 会被 **npm 自身拦截**（打印的是 npm 的 `init` 帮助，脚手架不会执行，属 npm 行为无法从包侧接管）。要看脚手架帮助请用 `npm create xq-template`（不带项目名）、`npm create xq-template -- --help`（`--` 分隔透传）或 `npx create-xq-template -h`（npx 不拦截 `-h`）；本地直连脚本用 `node xq-template/index.js --help`。
@@ -59,16 +59,19 @@ npm run build      # 构建所有 HTML 页面到 html/
 npm run pdf        # 合并 html/ 下所有页面导出为 prototype.pdf
 ```
 
-### 生成后（课件 `--slides` / `--ppt`）
+### 生成后（课件 `--ppt` / `--slides`）
 ```bash
 cd my-course
 npm install
-npm run dev        # 首页即课件目录，点卡片进入各章节全屏 deck
-npm run build      # 构建所有页面（含各章节课件）到 html/
-npm run pdf -- --slides   # 只导出课件页，横版 16:9、每幻灯片一页 → slides.pdf
+npm run dev        # 首页即课件目录，点卡片进入各课时全屏 deck
+npm run build      # 构建所有页面（含各课时课件）到 html/
+npm run pdf -- --ppt         # 只导出课件页，横版 16:9、每幻灯片一页 → ppt.pdf
+npm run pdf -- --ppt --only 03   # 只导第 3 次课的课件
 ```
 
-> 课件模式下双击 `html/index.html` 即可离线浏览目录并进入各章节；章节课件在 `html/pages/slides/<章节>/index.html`，`file://` 下翻页 / 测验 / 返回均可用。新增章节：建 `src/pages/slides/<新章节>/index.html`（照抄示例骨架）并在首页加一张卡片，入口与翻页引擎会自动接管。
+> 课件模式下双击 `html/index.html` 即可离线浏览目录并进入各课时；课件在 `html/pages/ppt/NN-标题/index.html`，`file://` 下翻页 / 测验 / 跨课时 / 返回均可用。
+>
+> 新增一次授课：先在 `docs/outline/schedule.md` 的课时清单加一行，再建 `src/pages/ppt/NN-标题/index.html`（照抄示例骨架，首行 `title="NN 标题"` 与目录名同步）并在首页加一张卡片——入口与翻页引擎自动接管，不需要改任何配置。教材 / 教案按同编号写进 `docs/book/`、`docs/plan/`，详见 `AGENTS.md` 第 9 节。
 
 > 首次使用 `npm run pdf` 前需安装一次浏览器内核：
 > ```bash
@@ -87,18 +90,24 @@ my-prototype/
 │  │  ├─ about/index.html        # 关于页
 │  │  ├─ components/index.html   # 组件样板间（Bootstrap 组件范例）
 │  │  ├─ contact/index.html      # 联系页（新增页面加子目录即可）
-│  │  └─ slides/                 # 【--slides】各章节目录 = 一个 HTML 课件（chapter-1 / chapter-2 ...）
+│  │  └─ ppt/                    # 【--ppt】一次授课一个 HTML 课件（01-标题 / 02-标题 ...）
 │  ├─ partials/
 │  │  ├─ header.html             # 公共头部（导航）
 │  │  ├─ footer.html             # 公共底部
-│  │  └─ slides/                 # 【--slides】可复用幻灯片版式片段（cover / two-col / quiz）
+│  │  └─ ppt/                    # 【--ppt】可复用幻灯片版式片段（cover / two-col / quiz）
 │  ├─ ts/
 │  │  ├─ main.ts                 # 入口脚本（TypeScript：引入 bootstrap / xq-util）
-│  │  └─ deck.ts                 # 【--slides】翻页引擎（classic script 注入，file:// 可用）
+│  │  └─ deck.ts                 # 【--ppt】翻页引擎（classic script 注入，file:// 可用）
 │  ├─ scss/
 │  │  ├─ style.scss              # 样式（Sass / SCSS）
-│  │  └─ _slides.scss            # 【--slides】deck 布局引擎（分页 / 过渡 / 打印白名单）
+│  │  └─ _ppt.scss                 # 【--ppt】deck 布局引擎（分页 / 过渡 / 打印白名单）
 │  └─ vite-env.d.ts             # Vite 类型声明
+├─ docs/                        # 【--ppt】教学文档源（.md，不进构建产物）
+│  ├─ README.md                 # 流水线顺序与命名契约
+│  ├─ outline/syllabus.md       # 教学大纲
+│  ├─ outline/schedule.md       # 授课计划（课时清单的唯一来源）
+│  ├─ plan/NN-标题.md           # 教案（一次授课一份）
+│  └─ book/NN-标题.md           # 教材（一次授课一份）
 ├─ .github/
 │  └─ copilot-instructions.md   # AI 助手（GitHub Copilot）开发约定
 ├─ AGENTS.md                     # AI 助手（Agent / Claude）开发约定
@@ -106,11 +115,11 @@ my-prototype/
 ├─ LICENSE                       # 双授权文本（AGPL-3.0-only 或 xqkeji 商业授权）
 ├─ tsconfig.json                 # TypeScript 配置
 ├─ export-pdf.mjs                # Playwright 合并导出 PDF（--no-pdf 时不生成）
-├─ vite.config.mjs               # 三个 xq 插件接线（--slides 时含 deck-classic 注入与章节入口扫描）
+├─ vite.config.mjs               # 三个 xq 插件接线（--ppt 时含 deck-classic 注入与课时入口扫描）
 └─ package.json
 ```
 
-> 标注 **【--slides】** 的文件仅在课件模式（`--slides` / `--ppt`）生成；产品原型工程不含这些文件，`vite.config.mjs` 中的课件相关逻辑会自动失效。
+> 标注 **【--ppt】** 的文件仅在课件模式（`--ppt` / 别名 `--slides`）生成；产品原型工程不含这些文件，`vite.config.mjs` 中的课件相关逻辑会自动失效。
 
 ## 新增一个页面
 
@@ -122,11 +131,14 @@ my-prototype/
    `vite-plugin-xq-multi-input` 会自动把它纳入构建；
 3. 页面内用 `<xq-include file="/partials/header.html"></xq-include>` 复用公共片段。
 
-## 新增一个课件章节（`--slides` / `--ppt` 工程）
+## 新增一次授课的课件（`--ppt` / 别名 `--slides` 工程）
 
-1. 在 `src/pages/slides/` 下新建章节目录，例如 `src/pages/slides/chapter-3/index.html`（照抄 `chapter-2` 骨架，`docClass="deck deck-theme-dark"`，正文用 `<section class="slide">` 逐页写）；
-2. **无需改 `vite.config.mjs`**——`slidesInputs()` 会递归扫描该目录自动注册入口，`deck-classic` 插件自动注入翻页引擎；
-3. 在首页 `src/index.html` 的课件目录里加一张卡片，链接用**相对路径** `pages/slides/chapter-3/index.html`（保证 `file://` 双击也能跳）。
+1. 先在 `docs/outline/schedule.md` 的课时清单加一行（编号 / 标题 / 学时 / 内容 / 作业），编号是后续所有文件的主键；
+2. 在 `src/pages/ppt/` 下新建课件目录，例如 `src/pages/ppt/03-微分中值定理/index.html`（照抄 `02-编写教学内容` 骨架，`docClass="deck deck-theme-dark"`，正文用 `<section class="slide" data-title="…">` 逐页写），首行 include 的 `title="03 微分中值定理"` 要与目录名一致——跨课时按钮与 PDF 一级书签取的是它；
+   目录名**禁用**半角 `:` `*` `?` `"` `<` `>` `|`（Windows 建不出来）、`/`（会变成子目录）、`#`（会截断深链与 `href`）；
+3. **无需改 `vite.config.mjs`**——`pptInputs()` 会递归扫描该目录自动注册入口，`deck-classic` 插件自动注入翻页引擎；
+4. 在首页 `src/index.html` 的课件目录里加一张卡片，链接用**相对路径** `pages/ppt/03-微分中值定理/index.html`（保证 `file://` 双击也能跳）；
+5. 教材 / 教案按同编号写 `docs/book/03-微分中值定理.md`、`docs/plan/03-微分中值定理.md`，教案「教学过程」的环节顺序即幻灯片页序。
 
 ## 发布与维护
 

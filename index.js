@@ -16,18 +16,19 @@ const BINARY_EXTS = new Set([
 
 // 模板目录里若残留本地构建产物 / lockfile（未清理的工作区），不应拷进新生成的工程
 const SKIP_TOP_LEVEL = new Set([
-  'node_modules', '.git', 'html', 'prototype.pdf', 'slides.pdf', 'package-lock.json',
+  'node_modules', '.git', 'html', 'prototype.pdf', 'ppt.pdf', 'package-lock.json',
 ])
 // 构建期由插件生成的 vendor 目录（模板自身 public/ 下用户资源仍会拷贝）
 const SKIP_GENERATED = ['public/bootstrap', 'public/deck']
 // --no-pdf 时整份不拷入的文件
 const PDF_ONLY_FILES = ['export-pdf.mjs']
-// 未加 --slides 时整份不拷入的课件（deck）文件 / 目录
+// 未加 --ppt / --slides 时整份不拷入的课件（deck）文件 / 目录与教学文档源
 const SLIDES_ONLY_PATHS = [
   'src/ts/deck.ts',
-  'src/scss/_slides.scss',
-  'src/pages/slides',
-  'src/partials/slides',
+  'src/scss/_ppt.scss',
+  'src/pages/ppt',
+  'src/partials/ppt',
+  'docs',
 ]
 const isUnder = (rel, dir) => rel === dir || rel.startsWith(dir + '/')
 
@@ -84,7 +85,8 @@ const HELP = `xq-template — 基于 Vite + xq 插件的 HTML 产品原型脚手
 选项:
   --install       脚手架生成后自动执行 npm install
   --no-pdf        不启用 PDF 导出: 不拷 export-pdf.mjs, 去掉 pdf 脚本与 playwright / pdf-lib
-  --slides, --ppt 启用课件(deck)模式: 拷入 slides 页面 / deck 引擎 / _slides.scss / 版式片段
+  --ppt, --slides 启用课件(deck)模式: 拷入 src/pages/ppt 示例课件、deck 引擎、_ppt.scss、
+                  版式片段与 docs 教学文档骨架（大纲 / 授课计划 / 教案 / 教材）
   -h, --h, --help 显示本帮助
 
 帮助提示: npm create xq-template -h / --help 会被 npm 自身拦截(打印 npm 的 init 帮助,
@@ -96,10 +98,10 @@ const HELP = `xq-template — 基于 Vite + xq 插件的 HTML 产品原型脚手
 
 npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFIG，脚手架不会执行），
   因此 npm create 方式必须加 -- 分隔透传:
-    npm create xq-template my-course -- --slides
+    npm create xq-template my-course -- --ppt
     npm create xq-template my-course -- --ppt --install
   npm 11 及更早可不加 --（会被吞成 npm_config_* 环境变量，脚手架已自动识别）。
-  也可用不校验未知 flag 的 npx: npx create-xq-template my-course --slides
+  也可用不校验未知 flag 的 npx: npx create-xq-template my-course --ppt
   最省事: 不带任何 flag 直接 npm create xq-template my-course，
   交互式终端会提问选择「产品原型 / 教学课件 deck」。
 
@@ -109,9 +111,9 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
 
 示例:
   npm create xq-template my-prototype
-  npm create xq-template my-course -- --slides
+  npm create xq-template my-course -- --ppt
   npm create xq-template my-course -- --ppt --install
-  npx create-xq-template my-course --slides          # npx 无需 -- 分隔
+  npx create-xq-template my-course --ppt             # npx 无需 -- 分隔
   cd my-prototype && npm install && npm run dev
 
 生成的工程包含:
@@ -121,7 +123,8 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
   · xq-util                 基础工具库
   · bootstrap               最新版 UI 框架
   · export-pdf.mjs          用 Playwright 把所有页面合并导出为一个 PDF（--no-pdf 时不含）
-  · deck 课件模式           单页幻灯片 + classic script 翻页引擎（--slides / --ppt 时含，见 AGENTS.md 第 8 节）
+  · deck 课件模式           单页幻灯片 + classic script 翻页引擎（--ppt / --slides 时含，见 AGENTS.md 第 8、9 节）
+  · docs 教学文档骨架       大纲 / 授课计划 / 教案 / 教材的 md 底稿目录约定（同上，不进构建产物）
 `
 
 function fail(msg) {
@@ -184,7 +187,7 @@ if (!withSlides && askSlides) {
     ans = (await rl.question(
       '选择工程类型:\n' +
         '  1) 产品原型（默认）\n' +
-        '  2) 教学课件 deck（同 --slides / --ppt）\n' +
+        '  2) 教学课件 deck（同 --ppt / --slides）\n' +
         '请输入 1 / 2: '
     )).trim()
   } catch {
@@ -219,7 +222,7 @@ const placeholders = {
 await copyTemplate(TEMPLATE_DIR, targetDir, placeholders)
 console.log(`✓ 已创建项目: ${projectName}`)
 if (skipPdf) console.log('· 按 --no-pdf 生成: 不含 export-pdf.mjs、pdf 脚本与 playwright / pdf-lib')
-if (withSlides) console.log('· 已启用课件(deck)模式: 含课件页 src/pages/slides/、deck 引擎与版式片段（见 AGENTS.md 第 8 节）')
+if (withSlides) console.log('· 已启用课件(deck)模式: 含课件页 src/pages/ppt/、deck 引擎、版式片段与 docs 教学文档骨架（见 AGENTS.md 第 8、9 节）')
 
 if (doInstall) {
   console.log('\n正在执行 npm install ...')
@@ -228,7 +231,7 @@ if (doInstall) {
 }
 
 const pdfStep = skipPdf ? '' : '\n  npm run pdf          # 合并导出 prototype.pdf（首次需: npx playwright install chromium）'
-const slidesStep = withSlides && !skipPdf ? '\n  npm run pdf -- --slides   # 课件页横版 16:9 导出 slides.pdf' : ''
+const slidesStep = withSlides && !skipPdf ? '\n  npm run pdf -- --ppt        # 课件页横版 16:9 导出 ppt.pdf（--only 03 只导指定课时）' : ''
 console.log(`\n下一步:\n  cd ${projectName}\n  npm install          # 若未加 --install\n  npm run dev          # 启动开发服务器\n  npm run build        # 构建 HTML 页面${pdfStep}${slidesStep}`)
 
 async function copyTemplate(src, dest, ph) {

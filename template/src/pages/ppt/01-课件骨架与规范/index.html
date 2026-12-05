@@ -1,15 +1,15 @@
-<xq-include file="/partials/header.html" title="第1章 课件骨架与规范" docClass="deck deck-theme-dark"></xq-include>
+<xq-include file="/partials/header.html" title="01 课件骨架与规范" docClass="deck deck-theme-dark"></xq-include>
 
 <div class="deck">
 
-  <xq-include file="/partials/slides/cover.html"></xq-include>
+  <xq-include file="/partials/ppt/cover.html"></xq-include>
 
-  <xq-include file="/partials/slides/goals.html"></xq-include>
+  <xq-include file="/partials/ppt/goals.html"></xq-include>
 
   <!-- 目录页 -->
-  <section class="slide" data-title="本章目录">
+  <section class="slide" data-title="本课目录">
     <div class="container py-4">
-      <h2 class="display-6 fw-bold mb-4">本章目录</h2>
+      <h2 class="display-6 fw-bold mb-4">本课目录</h2>
       <ol class="list-group list-group-numbered fs-5 col-lg-8">
         <li class="list-group-item">deck 骨架：文件结构与运行方式</li>
         <li class="list-group-item">版式规范：Bootstrap class 排版</li>
@@ -21,9 +21,9 @@
     </div>
   </section>
 
-  <xq-include file="/partials/slides/section.html"></xq-include>
+  <xq-include file="/partials/ppt/section.html"></xq-include>
 
-  <xq-include file="/partials/slides/two-col.html"></xq-include>
+  <xq-include file="/partials/ppt/two-col.html"></xq-include>
 
   <!-- 代码页（data-notes 为演讲者备注，放映时按 N 查看） -->
   <section class="slide" data-title="代码演示" data-notes="强调两点：&#10;1. deck.ts 不能写 import/export，会被原样转译为 IIFE；&#10;2. 之所以走 classic script，是为了 file:// 双击产物也能翻页。">
@@ -40,14 +40,14 @@
   writeFileSync(dest, out.outputText)
 }</code></pre>
       <div class="alert alert-info mb-0" role="alert">
-        这样 <code>file://</code> 双击打开 <code>html/pages/slides/&lt;章节&gt;/index.html</code> 时翻页依然可用。
+        这样 <code>file://</code> 双击打开 <code>html/pages/ppt/&lt;课时&gt;/index.html</code> 时翻页依然可用。
       </div>
     </div>
   </section>
 
-  <xq-include file="/partials/slides/timeline.html"></xq-include>
+  <xq-include file="/partials/ppt/timeline.html"></xq-include>
 
-  <xq-include file="/partials/slides/compare.html"></xq-include>
+  <xq-include file="/partials/ppt/compare.html"></xq-include>
 
   <!-- 对照表页 -->
   <section class="slide" data-title="原型模式 vs 课件模式">
@@ -61,20 +61,20 @@
           <tr><td>页面模型</td><td>文档型多页，navbar + footer</td><td>单页 deck，<code>.slide</code> 逐页切换</td></tr>
           <tr><td>翻页方式</td><td>链接跳转整页刷新</td><td>键盘 / 热区 / hash 深链，无刷新</td></tr>
           <tr><td>自有 JS</td><td>main.ts（module，file:// 不执行）</td><td>deck.ts（classic script，file:// 可执行）</td></tr>
-          <tr><td>PDF 导出</td><td>A4 竖版，每文件一页</td><td><code>npm run pdf -- --slides</code> 横版 16:9</td></tr>
+          <tr><td>PDF 导出</td><td>A4 竖版，每文件一页</td><td><code>npm run pdf -- --ppt</code> 横版 16:9</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <xq-include file="/partials/slides/quiz.html"></xq-include>
+  <xq-include file="/partials/ppt/quiz.html"></xq-include>
 
-  <xq-include file="/partials/slides/summary.html"></xq-include>
+  <xq-include file="/partials/ppt/summary.html"></xq-include>
 
-  <xq-include file="/partials/slides/end.html"></xq-include>
+  <xq-include file="/partials/ppt/end.html"></xq-include>
 
 </div>
 
-<xq-include file="/partials/slides/deck-ui.html"></xq-include>
+<xq-include file="/partials/ppt/deck-ui.html"></xq-include>
 
 <xq-include file="/partials/footer.html"></xq-include>

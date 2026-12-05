@@ -19,18 +19,19 @@ tag 一旦推送即发布,不可撤回(只能发新版本覆盖)。
    ```bash
    node --check index.js                                  # 语法
    node index.js --help                                   # 帮助正常输出
-   node index.js t-plain && node index.js t-slides --slides   # 两种模式各生成一个临时工程
+   node index.js t-plain && node index.js t-ppt --ppt        # 两种模式各生成一个临时工程
    ```
-   - `t-plain`:**不得**含 `src/ts/deck.ts`、`src/scss/_slides.scss`、`src/pages/slides/`、`src/partials/slides/`;
+   - `t-plain`:**不得**含 `src/ts/deck.ts`、`src/scss/_ppt.scss`、`src/pages/ppt/`、`src/partials/ppt/`、`docs/`;
      `README.md` / `AGENTS.md` / `.gitignore` / `src/scss/style.scss` 中**不得残留** `xq:slides` / `xq:noslides` / `xq:pdf` 标记或课件章节内容;
-   - `t-slides`:上述 deck 文件齐全,`AGENTS.md` 含「## 8. 课件模式」;
+   - `t-ppt`:上述 deck 文件与 `docs/`（README + outline + plan + book 骨架）齐全,`AGENTS.md` 含「## 8. 课件模式」与「## 9. 教学文档流水线」,`template/AGENTS.md` 与 `template/CLAUDE.md` 逐字节相同;
    - 两个临时工程分别 `npm install && npm run build` 均应成功;
-   - `t-slides` 还需验证 `file://`:构建后双击 `html/pages/slides/<章节>/index.html`,
-     翻页 / 进度 / 深链 / 测验 / 返回目录可用、无控制台错误(可用 Playwright 脚本自动验证);
+   - `t-ppt` 还需验证 `file://`:构建后双击 `html/pages/ppt/01-课件骨架与规范/index.html`,
+     翻页 / 进度 / 深链 / 测验 / 跨课时「下一章」/ 返回目录可用、无控制台错误(可用 Playwright 脚本自动验证);
+     并跑 `npm run pdf -- --ppt`（全课时，书签「N 章 / M 条」）与 `npm run pdf -- --ppt --only 02`（只 1 个课件）；`--slides` 作为别名同样可用;
    - 验证完毕删除临时工程,不得把 `html/`、`*.pdf`、`package-lock.json` 等产物提交进模板目录。
 
 4. **工作区干净**
-   - `git status` 无未提交的应发布改动,无构建产物混入(`template/html`、`template/prototype.pdf`、`template/slides.pdf`、`template/public/bootstrap`、`template/public/deck` 均不应被提交)。
+   - `git status` 无未提交的应发布改动,无构建产物混入(`template/html`、`template/prototype.pdf`、`template/ppt.pdf`、`template/public/bootstrap`、`template/public/deck` 均不应被提交)。
 
 ## 发布步骤
 

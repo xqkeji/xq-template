@@ -1,12 +1,12 @@
 <!-- 测验页：选项带 data-correct，答对自动计分（导航条徽标，双击重置）；
      data-notes 为演讲者备注（N 键查看）。 -->
-<section class="slide" data-notes="先让大家独立思考 10 秒，再举手抢答。答对会累计到右下角得分。">
+<section class="slide" data-notes="先让大家独立思考 10 秒，再举手抢答。答对会累计到右下角得分。" data-title="随堂测验">
   <div class="container py-4">
     <h2 class="display-6 fw-bold mb-2">随堂测验（quiz）</h2>
     <p class="lead mb-4">deck 的分页与过渡样式应该写在哪个文件里？</p>
     <div class="d-grid gap-2 col-md-6 mx-auto">
       <button class="btn btn-outline-primary quiz-option" type="button" data-correct="false">style.scss 里的内联注释旁</button>
-      <button class="btn btn-outline-primary quiz-option" type="button" data-correct="true">_slides.scss</button>
+      <button class="btn btn-outline-primary quiz-option" type="button" data-correct="true">_ppt.scss</button>
       <button class="btn btn-outline-primary quiz-option" type="button" data-correct="false">页面里的 &lt;style&gt; 块</button>
     </div>
     <div class="quiz-feedback alert d-none text-center col-md-6 mx-auto mb-0 mt-4" role="alert"></div>

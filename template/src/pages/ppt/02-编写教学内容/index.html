@@ -1,0 +1,58 @@
+<xq-include file="/partials/header.html" title="02 编写教学内容" docClass="deck deck-theme-sunset"></xq-include>
+
+<div class="deck">
+
+  <!-- 课时封面：版式片段是静态文案，各课时封面建议直接写在页面里。
+       本课时演示浅色主题（deck-theme-sunset）与固定 16:9 舞台（data-stage="fixed"）。 -->
+  <section class="slide" data-title="封面">
+    <div class="container text-center">
+      <p class="text-uppercase text-primary fw-bold mb-2">xq 课件骨架</p>
+      <h1 class="display-3 fw-bold mb-3">02 编写教学内容</h1>
+      <p class="lead text-secondary mb-4">一次授课一个课件：<code>NN-标题</code> 目录 = 一个独立 HTML 课件</p>
+      <span class="badge rounded-pill text-bg-primary">02-编写教学内容</span>
+      <span class="badge rounded-pill text-bg-warning">deck-theme-sunset 主题演示</span>
+    </div>
+  </section>
+
+  <xq-include file="/partials/ppt/two-col.html"></xq-include>
+
+  <!-- 多课件结构说明页 -->
+  <section class="slide" data-title="课件与教学文档结构">
+    <div class="container py-4">
+      <h2 class="display-6 fw-bold mb-4">课件与教学文档结构</h2>
+      <div class="row g-4">
+        <div class="col-md-6">
+          <pre class="bg-body-tertiary border rounded p-3 fs-6 mb-0"><code>docs/outline/syllabus.md      # 教学大纲
+docs/outline/schedule.md      # 授课计划（课时清单的唯一来源）
+docs/book/01-课件骨架与规范.md  # 教材
+docs/plan/01-课件骨架与规范.md   # 教案
+src/index.html                # 课件目录页
+src/pages/ppt/
+  01-课件骨架与规范/index.html   # 第 1 次课的课件（deck）
+  02-编写教学内容/index.html     # 第 2 次课的课件（deck）
+  ...</code></pre>
+        </div>
+        <div class="col-md-6">
+          <ul class="fs-5">
+            <li class="fragment"><code>deck-classic</code> 插件按 <code>pages/ppt/**</code> 自动注入翻页引擎，新增课时零配置</li>
+            <li class="fragment">构建入口由 <code>vite.config.mjs</code> 的 <code>pptInputs()</code> 递归扫描自动注册，目录名 <code>NN-标题</code> 即导出顺序</li>
+            <li class="fragment">页面首行 <code>title="NN 标题"</code> 与目录名同步：跨课时按钮与 PDF 一级书签取的是它，不是目录名</li>
+            <li class="fragment">目录页卡片链接用<b>相对路径</b>，保证 <code>file://</code> 可跳转</li>
+            <li class="fragment">主题切换只需改 <code>docClass</code> 里的 <code>deck-theme-*</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <xq-include file="/partials/ppt/code.html"></xq-include>
+
+  <xq-include file="/partials/ppt/quiz.html"></xq-include>
+
+  <xq-include file="/partials/ppt/end.html"></xq-include>
+
+</div>
+
+<xq-include file="/partials/ppt/deck-ui.html"></xq-include>
+
+<xq-include file="/partials/footer.html"></xq-include>

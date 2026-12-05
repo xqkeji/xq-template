@@ -4,9 +4,11 @@ html
 prototype.pdf
 # xq:pdf:end
 # xq:slides:begin
-# deck-classic 插件在构建期把课件脚本编译产物拷进 public/，属生成物；slides.pdf 为课件导出物
+# deck-classic 插件在构建期把课件脚本编译产物拷进 public/，属生成物；ppt.pdf 为课件导出物
 public/deck
-slides.pdf
+ppt.pdf
+# 教学文档（docs/）导出 Word / PDF 的落点，属生成物
+docs/out/
 # xq:slides:end
 # bootstrap-classic 插件在构建期把 vendor JS 拷进 public/，属生成物
 public/bootstrap

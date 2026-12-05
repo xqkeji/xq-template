@@ -3,6 +3,23 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0] - 2026-12-06
+
+### 变更
+- **课件模式主选项改为 `--ppt`**（`--slides` 保留为同义别名，`npm_config_slides` / `npm_config_ppt` 环境变量识别不变）：生成后工程的课件目录由 `src/pages/slides/` 改为 **`src/pages/ppt/`**，版式片段 `src/partials/ppt/`，样式 `_ppt.scss`，PDF 产物 `ppt.pdf`，构建入口 key 前缀 `ppt-`（`vite.config.mjs` 的 `slidesInputs()` 更名 `pptInputs()`）。引擎名（`deck.ts` / `deck-classic` / `public/deck/` / `.deck` / `.slide` / `--deck-scale`）保持不变。
+- **课件粒度契约：一次授课 = 一个课件目录**，目录名 `NN-标题`（两位零填充，排序即授课顺序）。示例课件目录由 `chapter-1` / `chapter-2` 改为 `01-课件骨架与规范` / `02-编写教学内容`，首页卡片链接同步。
+- README / `AGENTS.md` 第 8 节 / `RELEASE.md` 的命令行与路径全部改用 `--ppt`；`AGENTS.md` 与 `CLAUDE.md` 保持逐字节相同。
+
+### 新增
+- **`docs/` 教学文档骨架**（仅 `--ppt` / `--slides` 模式拷入，`.md` 不进构建产物）：`docs/README.md` 约定说明、`docs/outline/syllabus.md` 教学大纲、`docs/outline/schedule.md` 授课计划（**课时清单的唯一来源**）、`docs/plan/NN-标题.md` 教案、`docs/book/NN-标题.md` 教材。
+- `AGENTS.md` 新增 **「## 9. 教学文档流水线」**：大纲 → 计划 → 教案 / 教材 → 课件的单向生成方向、跨层按课时编号对齐、`NN-标题` 命名契约、目录名 / 页面 `<title>` / 首页卡片三处同步、Word 导出不内置（按需 pandoc 或会话内生成，产物落 `docs/out/`）。
+- `export-pdf.mjs` 支持 **`--only 01,03`**（或 `--only=01`）按课时子串过滤导出；未匹配时报错并列出可用课件，退出码 1；在非课件模式下传 `--only` 只警告并忽略。
+- 版式片段 `cover.html` / `two-col.html` / `quiz.html` 补上 `data-title`（此前页内目录与 PDF 书签只能回退取首个标题，与「每页务必写 `data-title`」的约定不符）。
+
+### 文档
+- 命名禁用字符取证（Windows + Node `mkdirSync` 实测）：半角 `:` `*` `?` 直接 `EINVAL`，`/` 会变成子目录，`#` 目录名合法但会截断 deck 的 `#/n` 深链与章节 `href`；Git Bash 的 `mkdir` 对含 `:` 的名字会「假成功」，不可作为验证手段。
+- 取证运行：双模式各生成一个临时工程，`npm install && npm run build` 均成功（t-ppt 924 ms / t-plain 849 ms，原型模式 CSS 312.12 kB、课件模式 325.87 kB，差值即 `_ppt.scss`）；`file://` 打开中文课件目录 12 张幻灯片、翻页 / 跨课时「下一章」/ 返回目录 / 页内目录均可用；`npm run pdf -- --ppt` 输出 18 页 / 书签 2 章 18 条，`--only 02` 输出 6 页；`npm run typecheck` 通过。
+
 ## [0.1.25] - 2026-12-05
 
 ### 新增
@@ -178,6 +195,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.2.0]: https://github.com/xqkeji/xq-template/compare/v0.1.25...v0.2.0
 [0.1.25]: https://github.com/xqkeji/xq-template/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/xqkeji/xq-template/compare/v0.1.23...v0.1.24
 [0.1.23]: https://github.com/xqkeji/xq-template/compare/v0.1.22...v0.1.23

@@ -1,8 +1,9 @@
 // 把所有构建产物（html/）下的 HTML 页面合并导出为一个 PDF。
 // 页面顺序以 vite.config.mjs 里 build.rollupOptions.input 的注册顺序为准，
 // 未被注册（由 xq-multi-input 目录扫描带入）的页面按路径排在末尾。
-// 课件模式：npm run pdf -- --slides 只导出含 .deck 的课件页，
-// 按横版 16:9（297×167mm）分页，依赖 _slides.scss 的 @media print 规则。
+// 课件模式：npm run pdf -- --ppt（别名 --slides）只导出含 .deck 的课件页，
+// 按横版 16:9（297×167mm）分页，依赖 _ppt.scss 的 @media print 规则。
+// --only 03,05（或 --only=03）只导出路径含这些片段的课件，仍按注册顺序排列。
 // 依赖: playwright（首次需 npx playwright install chromium）+ pdf-lib
 import { chromium } from 'playwright'
 import { readdirSync, existsSync, writeFileSync, readFileSync } from 'node:fs'
@@ -10,8 +11,17 @@ import { join, extname, resolve, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { PDFDocument, PDFDict, PDFArray, PDFName, PDFNumber, PDFHexString } from 'pdf-lib'
 
-const OUTPUT = process.argv.includes('--slides') ? 'slides.pdf' : 'prototype.pdf'
-const SLIDES_MODE = process.argv.includes('--slides')
+const argv = process.argv.slice(2)
+const PPT_MODE = argv.includes('--ppt') || argv.includes('--slides')
+const OUTPUT = PPT_MODE ? 'ppt.pdf' : 'prototype.pdf'
+// --only 支持「--only 01,03」与「--only=01,03」两种写法
+const onlyFlag = argv.find((a) => a === '--only' || a.startsWith('--only='))
+const ONLY = onlyFlag
+  ? (onlyFlag.includes('=') ? onlyFlag.slice(onlyFlag.indexOf('=') + 1) : argv[argv.indexOf(onlyFlag) + 1] ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  : []
 const toPosix = (p) => p.split(sep).join('/')
 
 // 读 vite.config.mjs 拿 root / outDir / 入口注册顺序；读不到则退回按路径排序
@@ -80,10 +90,20 @@ if (htmlFiles.length === 0) {
 }
 
 const isDeckFile = (file) => /class="[^"]*\bdeck\b/.test(readFileSync(file, 'utf8'))
-const deckFiles = SLIDES_MODE ? htmlFiles.filter(isDeckFile) : htmlFiles
-if (SLIDES_MODE && deckFiles.length === 0) {
-  console.error('✗ --slides 模式未找到任何课件页（含 .deck 容器），请先确认课件页已构建')
+let deckFiles = PPT_MODE ? htmlFiles.filter(isDeckFile) : htmlFiles
+if (PPT_MODE && deckFiles.length === 0) {
+  console.error('✗ 课件模式未找到任何课件页（含 .deck 容器），请先确认课件页已构建')
   process.exit(1)
+}
+if (ONLY.length) {
+  if (!PPT_MODE) console.warn('! --only 只在课件模式（--ppt）下有意义，已忽略')
+  else {
+    const matched = deckFiles.filter((f) => ONLY.some((k) => toPosix(relative(OUT_DIR, f)).includes(k)))
+    const missed = ONLY.filter((k) => !deckFiles.some((f) => toPosix(relative(OUT_DIR, f)).includes(k)))
+    if (missed.length) console.error(`✗ --only 未匹配任何课件: ${missed.join(', ')}\n  可用课件:\n${deckFiles.map((f) => `    · ${toPosix(relative(OUT_DIR, f))}`).join('\n')}`)
+    if (!matched.length) process.exit(1)
+    deckFiles = matched
+  }
 }
 
 console.log(`发现 ${deckFiles.length} 个页面，按注册顺序渲染 PDF：`)
@@ -97,7 +117,7 @@ const browser = await chromium.launch().catch((err) => {
 })
 const merged = await PDFDocument.create()
 
-// --slides 模式收集书签信息：章节（页面 <title>）→ 每张幻灯片（data-title / 首个标题）
+// 课件模式收集书签信息：章节（页面 <title>）→ 每张幻灯片（data-title / 首个标题）
 const chapters = []
 
 // 给合并文档写 PDF 书签大纲（两级：章节 → 幻灯片）。
@@ -155,7 +175,7 @@ for (const file of deckFiles) {
   await page
     .evaluate(() => (document.fonts ? document.fonts.ready : true))
     .catch(() => {})
-  if (SLIDES_MODE) {
+  if (PPT_MODE) {
     const titles = await page.evaluate(() =>
       Array.from(document.querySelectorAll('.deck .slide')).map((s) =>
         (s.getAttribute('data-title') || '').trim() ||
@@ -170,9 +190,9 @@ for (const file of deckFiles) {
   }
   await page
     .pdf(
-      SLIDES_MODE
+      PPT_MODE
         ? {
-            // 横版 16:9，分页由 _slides.scss 的 @media print 控制（每张 .slide 一页）
+            // 横版 16:9，分页由 _ppt.scss 的 @media print 控制（每张 .slide 一页）
             width: '297mm',
             height: '167mm',
             printBackground: true,
@@ -195,7 +215,7 @@ for (const file of deckFiles) {
 
 await browser.close()
 
-if (SLIDES_MODE) {
+if (PPT_MODE) {
   const mapped = chapters.map((ch) => ({
     title: ch.title,
     slides: ch.slides.map((t, i) => ({ title: t, pageIndex: ch.startPage + i })),

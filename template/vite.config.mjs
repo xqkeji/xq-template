@@ -54,7 +54,7 @@ function bootstrapClassic() {
 }
 
 // 课件翻页引擎：把 src/ts/deck.ts 用 typescript 转译为无模块语法的 IIFE，
-// 输出 public/deck/deck.js，再以 classic <script defer> 注入 pages/slides 页面。
+// 输出 public/deck/deck.js，再以 classic <script defer> 注入 pages/ppt 页面。
 // 原因与 bootstrap-classic 相同：type="module" 在 file:// 下不执行，
 // 而课件的翻页 / 进度条 / 测验交互必须双击产物即可用。
 // deck.ts 不存在（非课件工程）时插件整体失效，对原型工程零影响。
@@ -96,7 +96,7 @@ function deckClassic() {
     writeFileSync(dest, out.outputText)
     copyHljs()
   }
-  const isDeckPage = (filename) => /[\\/]pages[\\/]slides([\\/]|$)/.test(filename || '')
+  const isDeckPage = (filename) => /[\\/]pages[\\/]ppt([\\/]|$)/.test(filename || '')
   return {
     name: 'deck-classic',
     configResolved(resolved) {
@@ -126,7 +126,7 @@ function deckClassic() {
         }
         // 章节清单：存在多个 deck 页时注入内联 classic script（先于 defer 的 deck.js 执行），
         // deck.ts 据此在导航条渲染「上一章 / 下一章」；href 为页面间相对路径，file:// 可用。
-        const chapterFiles = Object.values(slidesInputs())
+        const chapterFiles = Object.values(pptInputs())
         if (chapterFiles.length > 1 && ctx?.filename) {
           const cur = resolve(ctx.filename)
           const idx = chapterFiles.findIndex((f) => resolve(f) === cur)
@@ -156,13 +156,13 @@ function deckClassic() {
   }
 }
 
-// 课件入口：递归扫描 src/pages/slides/**/*.html，每个文件注册一个入口
-// （slides-<章节名>，目录下的 index.html 以目录名计）。
-// xq-multi-input 只补录同目录的其它 .html，不会递归子目录，章节 deck 必须在这里注册。
-// 注册顺序按目录名排序，决定 --slides PDF 导出的章节顺序。
-// src/pages/slides 不存在（非课件工程）时返回空对象，对原型工程零影响。
-function slidesInputs() {
-  const base = resolve(__dirname, 'src/pages/slides')
+// 课件入口：递归扫描 src/pages/ppt/**/*.html，每个文件注册一个入口
+// （ppt-<课时名>，目录下的 index.html 以目录名计）。
+// xq-multi-input 只补录同目录的其它 .html，不会递归子目录，课时 deck 必须在这里注册。
+// 注册顺序按目录名排序（`NN-标题` 的零填充编号即授课顺序），决定 PDF 导出的章节顺序。
+// src/pages/ppt 不存在（非课件工程）时返回空对象，对原型工程零影响。
+function pptInputs() {
+  const base = resolve(__dirname, 'src/pages/ppt')
   if (!existsSync(base)) return {}
   const inputs = {}
   const walk = (dir) => {
@@ -177,7 +177,7 @@ function slidesInputs() {
           .join('/')
           .replace(/\.html$/, '')
           .replace(/\/index$/, '')
-        inputs[name ? 'slides-' + name.replace(/\//g, '-') : 'slides'] = full
+        inputs[name ? 'ppt-' + name.replace(/\//g, '-') : 'ppt'] = full
       }
     }
   }
@@ -227,13 +227,13 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       // 每个页面目录定义一个入口即可，xq-multi-input 会自动加入同目录其它 .html
-      // 课件章节由 slidesInputs() 递归注册（非课件工程返回空对象）
+      // 课件课时目录由 pptInputs() 递归注册（非课件工程返回空对象）
       input: {
         index: resolve(__dirname, 'src/index.html'),
         about: resolve(__dirname, 'src/pages/about/index.html'),
         components: resolve(__dirname, 'src/pages/components/index.html'),
         contact: resolve(__dirname, 'src/pages/contact/index.html'),
-        ...slidesInputs(),
+        ...pptInputs(),
       },
     },
   },

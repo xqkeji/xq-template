@@ -310,7 +310,7 @@ body.deck.deck-theme-dark {
 }
 
 // ---------------------------------------------------------- 打印 / PDF 分页
-// npm run pdf -- --slides 依赖本段：每张幻灯片一页，横版 16:9 由导出参数（297×167mm）决定。
+// npm run pdf -- --ppt 依赖本段：每张幻灯片一页，横版 16:9 由导出参数（297×167mm）决定。
 @media print {
   body.deck {
     overflow: visible;
