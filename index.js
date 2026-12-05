@@ -103,6 +103,10 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
   最省事: 不带任何 flag 直接 npm create xq-template my-course，
   交互式终端会提问选择「产品原型 / 教学课件 deck」。
 
+注意: npm create / npx 会把包缓存在 ~/.npm/_npx, 裸写包名可能执行旧版本
+  （表现为没有新功能, 如不提问）。确认最新版用: npm create xq-template@<版本号> demo
+  或先清缓存: npm cache clean --force
+
 示例:
   npm create xq-template my-prototype
   npm create xq-template my-course -- --slides
