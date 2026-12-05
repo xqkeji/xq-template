@@ -3,6 +3,15 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.18] - 2026-12-05
+
+### 新增
+- `CHANGELOG.md`:补全 v0.1.0 ~ v0.1.17 的历史变更记录。
+- `RELEASE.md`:发布流程与检查约定(tag 推送即触发 OIDC 发布,打 tag 前须完成版本号 / CHANGELOG / 双模式生成 / `file://` 翻页等自检)。
+
+### 文档
+- README 新增「发布与维护」小节,链向 RELEASE.md 与 CHANGELOG.md。
+
 ## [0.1.17] - 2026-12-05
 
 ### 新增
@@ -114,6 +123,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.1.18]: https://github.com/xqkeji/xq-template/compare/v0.1.17...v0.1.18
 [0.1.17]: https://github.com/xqkeji/xq-template/compare/v0.1.16...v0.1.17
 [0.1.16]: https://github.com/xqkeji/xq-template/compare/v0.1.15...v0.1.16
 [0.1.15]: https://github.com/xqkeji/xq-template/compare/v0.1.14...v0.1.15
