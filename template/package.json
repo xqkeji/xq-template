@@ -19,6 +19,7 @@
   "dependencies": {
     "bootstrap": "^5.3.3",
     "bootstrap-icons": "^1.11.3",
+    "@highlightjs/cdn-assets": "^11.9.0",
     "xq-util": "^1.0.4"
   },
   "devDependencies": {

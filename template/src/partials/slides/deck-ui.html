@@ -1,0 +1,50 @@
+<!-- 课件公共骨架：点击热区 + 底部导航条 + 帮助模态框。
+     放在每个章节页 .deck 之后、footer include 之前，照抄即可。 -->
+
+<!-- 左右点击热区 -->
+<div class="deck-zone deck-zone-left" title="上一页"></div>
+<div class="deck-zone deck-zone-right" title="下一页"></div>
+
+<!-- 底部导航条：返回 + 首/末页 + 进度 + 页码 + 控制按钮 -->
+<nav class="deck-bar">
+  <div class="d-flex align-items-center gap-2 gap-md-3">
+    <a class="btn btn-sm btn-outline-secondary" href="../../../index.html" title="返回课件目录"><i class="bi bi-house-door"></i></a>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="first" title="第一页 (Home)">&laquo;</button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="prev" title="上一页 (&larr;)">&lsaquo;</button>
+    <div class="progress flex-grow-1" role="progressbar" aria-label="翻页进度">
+      <div class="progress-bar" style="width: 0%"></div>
+    </div>
+    <span class="deck-counter small text-secondary">1 / 1</span>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="next" title="下一页 (&rarr;)">&rsaquo;</button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="last" title="最后一页 (End)">&raquo;</button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="toc" title="目录 (M)"><i class="bi bi-list-ul"></i></button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="full" title="全屏 (F)"><i class="bi bi-arrows-fullscreen"></i></button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="help" title="帮助 (?)">?</button>
+  </div>
+</nav>
+
+<!-- 帮助模态框 -->
+<div class="modal fade deck-help" id="deckHelp" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">课件操作说明</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-sm align-middle mb-0">
+          <tbody>
+            <tr><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd> / <kbd>空格</kbd></td><td>上一页 / 下一页（有 <code>.fragment</code> 要点时先逐条显示）</td></tr>
+            <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>跳到第一页 / 最后一页</td></tr>
+            <tr><td><kbd>1</kbd>&hellip;<kbd>9</kbd></td><td>直达第 1&hellip;9 页</td></tr>
+            <tr><td><kbd>M</kbd></td><td>打开 / 关闭页内目录（取各页 <code>data-title</code>）</td></tr>
+            <tr><td><kbd>F</kbd></td><td>进入 / 退出全屏</td></tr>
+            <tr><td>触摸左右滑动</td><td>平板上滑动翻页</td></tr>
+            <tr><td><kbd>?</kbd></td><td>打开本帮助</td></tr>
+            <tr><td><code>#/页码</code></td><td>地址栏深链定位，如 <code>#/5</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

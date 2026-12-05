@@ -49,7 +49,7 @@ public/bootstrap/              # 构建期由 bootstrap-classic 插件拷入的 
 <!-- xq:slides:begin -->
 src/index.html                 # 课件模式下首页即「课件目录」，卡片链入各章节
 src/pages/slides/<章节>/index.html  # 每个章节目录一个 HTML 课件（deck，自动注册入口）
-src/partials/slides/           # 可复用幻灯片版式片段（cover / two-col / quiz）
+src/partials/slides/           # 可复用幻灯片版式片段（cover / two-col / quiz / goals / section / compare / timeline / summary / end / code / deck-ui）
 src/scss/_slides.scss          # deck 布局引擎样式（分页 / 过渡 / 打印白名单）
 src/ts/deck.ts                 # 翻页引擎（构建期由 deck-classic 插件编译注入，已 gitignore 产物）
 <!-- xq:slides:end -->

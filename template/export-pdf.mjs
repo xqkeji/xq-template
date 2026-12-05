@@ -8,7 +8,7 @@ import { chromium } from 'playwright'
 import { readdirSync, existsSync, writeFileSync, readFileSync } from 'node:fs'
 import { join, extname, resolve, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { PDFDocument } from 'pdf-lib'
+import { PDFDocument, PDFDict, PDFArray, PDFName, PDFNumber, PDFHexString } from 'pdf-lib'
 
 const OUTPUT = process.argv.includes('--slides') ? 'slides.pdf' : 'prototype.pdf'
 const SLIDES_MODE = process.argv.includes('--slides')
@@ -97,6 +97,57 @@ const browser = await chromium.launch().catch((err) => {
 })
 const merged = await PDFDocument.create()
 
+// --slides 模式收集书签信息：章节（页面 <title>）→ 每张幻灯片（data-title / 首个标题）
+const chapters = []
+
+// 给合并文档写 PDF 书签大纲（两级：章节 → 幻灯片）。
+// pdf-lib 没有公开 outline API，这里按其低层对象（context/catalog）手工构造
+// /Outlines 树（PDF 1.7 §12.3.3）。前提：每张 .slide 恰好渲染一页（print CSS 保证），
+// 个别内容溢出的幻灯片书签会落在其首页，不影响跳转。
+function addOutlines(doc, chapterList) {
+  const ctx = doc.context
+  const n = (s) => PDFName.of(s)
+  const outlinesDict = PDFDict.withContext(ctx)
+  outlinesDict.set(n('Type'), n('Outlines'))
+  const outlinesRef = ctx.register(outlinesDict)
+  const chapterRefs = []
+  for (const ch of chapterList) {
+    if (!ch.slides.length) continue
+    const chDict = PDFDict.withContext(ctx)
+    chDict.set(n('Title'), PDFHexString.fromText(ch.title))
+    chDict.set(n('Parent'), outlinesRef)
+    const chRef = ctx.register(chDict)
+    chapterRefs.push([chDict, chRef])
+    const kids = ch.slides.map((s) => {
+      const d = PDFDict.withContext(ctx)
+      d.set(n('Title'), PDFHexString.fromText(s.title || '未命名'))
+      d.set(n('Parent'), chRef)
+      const dest = PDFArray.withContext(ctx)
+      dest.push(doc.getPage(s.pageIndex).ref)
+      dest.push(n('Fit'))
+      d.set(n('Dest'), dest)
+      return [d, ctx.register(d)]
+    })
+    chDict.set(n('First'), kids[0][1])
+    chDict.set(n('Last'), kids[kids.length - 1][1])
+    chDict.set(n('Count'), PDFNumber.of(kids.length))
+    kids.forEach(([d], i) => {
+      if (i > 0) d.set(n('Prev'), kids[i - 1][1])
+      if (i < kids.length - 1) d.set(n('Next'), kids[i + 1][1])
+    })
+  }
+  if (!chapterRefs.length) return 0
+  outlinesDict.set(n('First'), chapterRefs[0][1])
+  outlinesDict.set(n('Last'), chapterRefs[chapterRefs.length - 1][1])
+  outlinesDict.set(n('Count'), PDFNumber.of(chapterRefs.length))
+  chapterRefs.forEach(([d], i) => {
+    if (i > 0) d.set(n('Prev'), chapterRefs[i - 1][1])
+    if (i < chapterRefs.length - 1) d.set(n('Next'), chapterRefs[i + 1][1])
+  })
+  doc.catalog.set(n('Outlines'), outlinesRef)
+  return chapterRefs.length
+}
+
 for (const file of deckFiles) {
   const page = await browser.newPage()
   await page.goto(pathToFileURL(file).href, { waitUntil: 'load' })
@@ -104,6 +155,19 @@ for (const file of deckFiles) {
   await page
     .evaluate(() => (document.fonts ? document.fonts.ready : true))
     .catch(() => {})
+  if (SLIDES_MODE) {
+    const titles = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('.deck .slide')).map((s) =>
+        (s.getAttribute('data-title') || '').trim() ||
+        (s.querySelector('h1,h2,h3')?.textContent || '').trim() ||
+        '未命名'),
+    )
+    chapters.push({
+      title: (await page.title()).trim() || file,
+      startPage: merged.getPageCount(),
+      slides: titles,
+    })
+  }
   await page
     .pdf(
       SLIDES_MODE
@@ -130,6 +194,15 @@ for (const file of deckFiles) {
 }
 
 await browser.close()
+
+if (SLIDES_MODE) {
+  const mapped = chapters.map((ch) => ({
+    title: ch.title,
+    slides: ch.slides.map((t, i) => ({ title: t, pageIndex: ch.startPage + i })),
+  }))
+  const n = addOutlines(merged, mapped)
+  console.log(`· 已写入书签：${n} 章 / ${mapped.reduce((a, c) => a + c.slides.length, 0)} 条`)
+}
 
 const pdfBytes = await merged.save()
 writeFileSync(OUTPUT, pdfBytes)

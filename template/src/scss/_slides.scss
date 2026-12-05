@@ -1,12 +1,17 @@
 // =====================================================================
 // 课件（deck）模式布局引擎 —— 课件模式 CSS 白名单（见 AGENTS.md 课件模式章节）
-// 分页 / 过渡 / 打印分页等效果无法用 Bootstrap 工具类实现，统一收敛在本文件；
+// 分页 / 过渡 / 打印分页 / 主题色板等效果无法用 Bootstrap 工具类实现，统一收敛在本文件；
 // 幻灯片正文内容仍必须用 Bootstrap class 排版。
 // 仅在 <body class="deck"> 的页面上生效，普通原型页面不受影响。
 // =====================================================================
+@use 'sass:map';
 
+// ---------------------------------------------------------------- 主题令牌
+// 每套预设覆写这组令牌；组件颜色经 --bs-* 变量传导，自定义样式请引用 --deck-*。
 body.deck {
-  overflow: hidden; // 翻页由 deck 引擎接管，整页不滚动
+  --deck-font: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+  --deck-accent: #ffc107; // 重点标记色（下划线、装饰条等）
+  font-family: var(--deck-font);
 }
 
 // 隐藏原型骨架的导航与页脚（footer 片段保留，脚本仍由其后的注入点加载）
@@ -54,6 +59,21 @@ body.deck > footer {
   }
 }
 
+// ------------------------------------------------------------ fragments
+// 要点逐步显示：.fragment 默认隐藏，deck 引擎按翻页顺序加 .on（见 deck.ts）。
+.slide .fragment {
+  opacity: 0;
+  transform: translateY(0.6rem);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+
+  &.on {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 // ------------------------------------------------------------ 点击热区
 // 左右各一条透明热区，点击翻页（底部留出导航条高度）
 .deck-zone {
@@ -85,6 +105,108 @@ body.deck > footer {
   }
 }
 
+// ------------------------------------------------------------ 页内目录
+// #deckToc 由 deck.ts 动态生成（Bootstrap offcanvas + list-group），此处仅微调。
+.deck-toc {
+  width: min(24rem, 90vw);
+
+  .list-group-item.active {
+    // 当前页高亮用主题色，避免 Bootstrap 默认的深蓝
+    background-color: var(--bs-primary);
+    border-color: var(--bs-primary);
+    color: #fff;
+  }
+}
+
+// ------------------------------------------------------ 固定 16:9 舞台
+// <body data-stage="fixed"> 时启用：画布固定 1280×720，--deck-scale 由 deck.ts
+// 按视口计算，保证不同分辨率下排版与 PDF 导出所见一致。
+body.deck[data-stage="fixed"] {
+  background: #0b1220;
+
+  .deck {
+    position: fixed;
+    left: 50%;
+    top: calc((100dvh - 3.5rem) / 2);
+    width: 1280px;
+    height: 720px;
+    transform: translate(-50%, -50%) scale(var(--deck-scale, 1));
+    transform-origin: center center;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    border-radius: 0.5rem;
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.5);
+  }
+}
+
+// ------------------------------------------------------------ 主题预设
+// 7 套浅色预设（另有 deck-theme-dark 深色，见下）。命名沿用素材库习惯。
+// 需要新配色：加一行 map 条目即可，btn-primary / 链接 / 边框等自动传导。
+$deck-themes: (
+  'blue':   (primary: #2563eb, dark: #1e3a8a, bg: #ffffff, tertiary: #eff6ff, border: #bfdbfe, accent: #f59e0b),
+  'red':    (primary: #dc2626, dark: #b91c1c, bg: #fffdfc, tertiary: #fef2f2, border: #fecaca, accent: #f59e0b),
+  'green':  (primary: #16a34a, dark: #15803d, bg: #ffffff, tertiary: #f0fdf4, border: #bbf7d0, accent: #f59e0b),
+  'ocean':  (primary: #0891b2, dark: #0e7490, bg: #ffffff, tertiary: #ecfeff, border: #a5f3fc, accent: #f97316),
+  'purple': (primary: #7c3aed, dark: #6d28d9, bg: #ffffff, tertiary: #f5f3ff, border: #ddd6fe, accent: #f59e0b),
+  'sunset': (primary: #ea580c, dark: #c2410c, bg: #fffbf7, tertiary: #fff7ed, border: #fed7aa, accent: #0ea5e9),
+  'sakura': (primary: #db2777, dark: #be185d, bg: #fffcfd, tertiary: #fdf2f8, border: #fbcfe8, accent: #8b5cf6),
+);
+
+@function rgb-triplet($c) {
+  @return red($c), green($c), blue($c);
+}
+
+@each $name, $t in $deck-themes {
+  $p: map.get($t, primary);
+  $pd: map.get($t, dark);
+
+  body.deck.deck-theme-#{$name} {
+    color-scheme: light;
+    --bs-body-bg: #{map.get($t, bg)};
+    --bs-body-bg-rgb: #{rgb-triplet(map.get($t, bg))};
+    --bs-tertiary-bg: #{map.get($t, tertiary)};
+    --bs-tertiary-bg-rgb: #{rgb-triplet(map.get($t, tertiary))};
+    --bs-border-color: #{map.get($t, border)};
+    --bs-primary: #{$p};
+    --bs-primary-rgb: #{rgb-triplet($p)};
+    --bs-link-color: #{$p};
+    --bs-link-color-rgb: #{rgb-triplet($p)};
+    --bs-link-hover-color: #{$pd};
+    --bs-link-hover-color-rgb: #{rgb-triplet($pd)};
+    --deck-accent: #{map.get($t, accent)};
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+
+    // Bootstrap 5.3 的组件级变量在类上局部定义，需显式覆写常用组件
+    .btn-primary {
+      --bs-btn-bg: #{$p};
+      --bs-btn-border-color: #{$p};
+      --bs-btn-hover-bg: #{$pd};
+      --bs-btn-hover-border-color: #{$pd};
+      --bs-btn-active-bg: #{$pd};
+      --bs-btn-active-border-color: #{$pd};
+      --bs-btn-disabled-bg: #{$p};
+      --bs-btn-disabled-border-color: #{$p};
+    }
+
+    .btn-outline-primary {
+      --bs-btn-color: #{$p};
+      --bs-btn-border-color: #{$p};
+      --bs-btn-hover-bg: #{$p};
+      --bs-btn-hover-border-color: #{$p};
+      --bs-btn-active-bg: #{$p};
+      --bs-btn-active-border-color: #{$p};
+    }
+
+    .text-bg-primary { background-color: $p !important; }
+    .text-primary { color: $p !important; }
+    .bg-primary { background-color: $p !important; }
+    .border-primary { border-color: $p !important; }
+    .progress-bar { background-color: $p; }
+    .nav-pills .nav-link.active { background-color: $p; }
+  }
+}
+
 // ------------------------------------------------------------ 深色主题
 // 投影友好的主题：覆写 Bootstrap 5.3 的核心 CSS 变量（组件大多引用它们）。
 // 需要完整深色化时，可在 <body> 上另加 data-bs-theme="dark"（需 header 片段支持）。
@@ -101,15 +223,28 @@ body.deck.deck-theme-dark {
   --bs-secondary-bg-rgb: 28, 36, 48;
   --bs-tertiary-bg: #161d27;
   --bs-tertiary-bg-rgb: 22, 29, 39;
+  --bs-primary: #6ea8fe;
+  --bs-primary-rgb: 110, 168, 254;
   --bs-link-color: #6ea8fe;
   --bs-link-color-rgb: 110, 168, 254;
+  --deck-accent: #ffd166;
   background: var(--bs-body-bg);
   color: var(--bs-body-color);
+
+  .btn-primary {
+    --bs-btn-bg: #3d7bfd;
+    --bs-btn-border-color: #3d7bfd;
+    --bs-btn-hover-bg: #2f6ae8;
+    --bs-btn-hover-border-color: #2f6ae8;
+    --bs-btn-active-bg: #2f6ae8;
+    --bs-btn-active-border-color: #2f6ae8;
+  }
 }
 
 // ---------------------------------------------------------- 动效降级
 @media (prefers-reduced-motion: reduce) {
-  .slide {
+  .slide,
+  .slide .fragment {
     transition: none;
   }
 }
@@ -142,9 +277,25 @@ body.deck.deck-theme-dark {
     }
   }
 
+  // 打印时 fragments 一律呈现，舞台模式复位为流式分页
+  .slide .fragment {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  body.deck[data-stage="fixed"] .deck {
+    position: static;
+    width: auto;
+    height: auto;
+    transform: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
   .deck-bar,
   .deck-zone,
-  .deck-help {
+  .deck-help,
+  .deck-toc {
     display: none !important;
   }
 }

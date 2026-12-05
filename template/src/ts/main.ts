@@ -1,5 +1,6 @@
 import 'bootstrap/dist/css/bootstrap.min.css'
 import 'bootstrap-icons/font/bootstrap-icons.css'
+import '@highlightjs/cdn-assets/styles/github-dark.min.css'
 import * as xqUtil from 'xq-util'
 import '../scss/style.scss'
 

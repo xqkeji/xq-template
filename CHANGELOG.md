@@ -3,6 +3,21 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.19] - 2026-12-05
+
+### 新增
+- **页内目录(TOC)**:每页 `<section class="slide" data-title="…">` 由引擎自动生成 offcanvas 目录(当前页高亮、点击跳转),`M` 键 / 目录按钮唤出;`npm run pdf -- --slides` 同步按「章节 `<title>` → 各页 `data-title`」写入两级 PDF 书签。
+- **要点逐步显示**:`.fragment` 元素按 `→` 逐条揭示,全部显示后才翻页;TOC / 数字键 / 深链跳入视为全显示;打印时一律呈现。
+- **7 套浅色主题预设**(`deck-theme-blue|red|green|ocean|purple|sunset|sakura`,色板取自公开课件素材习惯)+ 原有 `deck-theme-dark`,经 `_slides.scss` 的 `$deck-themes` map 生成,自动传导到 `btn-primary` / 链接 / 徽章 / 进度条;新增 `--deck-*` 令牌与中文字体栈。
+- **固定 16:9 舞台**:`<body data-stage="fixed">` 时画布固定 1280×720 按视口缩放(`--deck-scale`),不同分辨率投影 / 屏幕与 PDF 导出所见一致。
+- **代码高亮**:新增依赖 `@highlightjs/cdn-assets`,`deck-classic` 插件以 classic script 注入(先于 deck.js),`file://` 下 `<code class="language-xxx">` 自动高亮,依赖缺失时静默降级。
+- **交互补充**:触摸滑动翻页、`1-9` 数字键直达、底部导航条「首页 / 末页」按钮。
+- **版式片段**:`src/partials/slides/` 新增 goals(学习目标)/ section(小节过渡)/ compare(对比)/ timeline(流程步骤)/ summary(小结作业)/ end(结束)/ code(代码)7 个片段;热区 + 导航条 + 帮助模态框整体抽为 `deck-ui.html` 公共骨架,章节页不再内联重复。
+
+### 变更
+- 示例课件:chapter-1 扩为 12 页覆盖全部版式并全量标注 `data-title`;chapter-2 改用 `deck-theme-sunset` 演示浅色主题与 fragment。
+- AGENTS.md / CLAUDE.md / README 课件模式章节同步新钩子与快捷键。
+
 ## [0.1.18] - 2026-12-05
 
 ### 新增
@@ -123,6 +138,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.1.19]: https://github.com/xqkeji/xq-template/compare/v0.1.18...v0.1.19
 [0.1.18]: https://github.com/xqkeji/xq-template/compare/v0.1.17...v0.1.18
 [0.1.17]: https://github.com/xqkeji/xq-template/compare/v0.1.16...v0.1.17
 [0.1.16]: https://github.com/xqkeji/xq-template/compare/v0.1.15...v0.1.16

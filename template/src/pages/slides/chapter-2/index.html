@@ -1,21 +1,23 @@
-<xq-include file="/partials/header.html" title="第2章 编写教学内容" docClass="deck deck-theme-dark"></xq-include>
+<xq-include file="/partials/header.html" title="第2章 编写教学内容" docClass="deck deck-theme-sunset"></xq-include>
 
 <div class="deck">
 
-  <!-- 章封面：版式片段是静态文案，各章封面建议直接写在页面里 -->
-  <section class="slide">
+  <!-- 章封面：版式片段是静态文案，各章封面建议直接写在页面里。
+       本章演示浅色主题（deck-theme-sunset）与固定 16:9 舞台（data-stage="fixed"）。 -->
+  <section class="slide" data-title="封面">
     <div class="container text-center">
       <p class="text-uppercase text-primary fw-bold mb-2">xq-slides 课件骨架</p>
       <h1 class="display-3 fw-bold mb-3">第 2 章 编写教学内容</h1>
       <p class="lead text-secondary mb-4">多课件结构：一个章节目录 = 一个独立 HTML 课件</p>
       <span class="badge rounded-pill text-bg-primary">chapter-2</span>
+      <span class="badge rounded-pill text-bg-warning">deck-theme-sunset 主题演示</span>
     </div>
   </section>
 
   <xq-include file="/partials/slides/two-col.html"></xq-include>
 
   <!-- 多课件结构说明页 -->
-  <section class="slide">
+  <section class="slide" data-title="多课件目录结构">
     <div class="container py-4">
       <h2 class="display-6 fw-bold mb-4">多课件目录结构</h2>
       <div class="row g-4">
@@ -28,59 +30,24 @@ src/pages/slides/
         </div>
         <div class="col-md-6">
           <ul class="fs-5">
-            <li><code>deck-classic</code> 插件按 <code>pages/slides/**</code> 自动注入翻页引擎，新增章节零配置</li>
-            <li>构建入口由 <code>vite.config.mjs</code> 递归扫描自动注册</li>
-            <li>目录页卡片链接用<b>相对路径</b>，保证 <code>file://</code> 可跳转</li>
+            <li class="fragment"><code>deck-classic</code> 插件按 <code>pages/slides/**</code> 自动注入翻页引擎，新增章节零配置</li>
+            <li class="fragment">构建入口由 <code>vite.config.mjs</code> 递归扫描自动注册</li>
+            <li class="fragment">目录页卡片链接用<b>相对路径</b>，保证 <code>file://</code> 可跳转</li>
+            <li class="fragment">主题切换只需改 <code>docClass</code> 里的 <code>deck-theme-*</code></li>
           </ul>
         </div>
       </div>
     </div>
   </section>
 
+  <xq-include file="/partials/slides/code.html"></xq-include>
+
   <xq-include file="/partials/slides/quiz.html"></xq-include>
 
+  <xq-include file="/partials/slides/end.html"></xq-include>
+
 </div>
 
-<!-- 左右点击热区 -->
-<div class="deck-zone deck-zone-left" title="上一页"></div>
-<div class="deck-zone deck-zone-right" title="下一页"></div>
-
-<!-- 底部导航条：返回 + 进度 + 页码 + 控制按钮 -->
-<nav class="deck-bar">
-  <div class="d-flex align-items-center gap-3">
-    <a class="btn btn-sm btn-outline-secondary" href="../../../index.html" title="返回课件目录"><i class="bi bi-list-ul"></i></a>
-    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="prev" title="上一页 (←)">&lsaquo;</button>
-    <div class="progress flex-grow-1" role="progressbar" aria-label="翻页进度">
-      <div class="progress-bar" style="width: 0%"></div>
-    </div>
-    <span class="deck-counter small text-secondary">1 / 1</span>
-    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="next" title="下一页 (→)">&rsaquo;</button>
-    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="full" title="全屏 (F)"><i class="bi bi-arrows-fullscreen"></i></button>
-    <button class="btn btn-sm btn-outline-secondary" type="button" data-deck="help" title="帮助 (?)">?</button>
-  </div>
-</nav>
-
-<!-- 帮助模态框 -->
-<div class="modal fade deck-help" id="deckHelp" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">课件操作说明</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
-      </div>
-      <div class="modal-body">
-        <table class="table table-sm align-middle mb-0">
-          <tbody>
-            <tr><td><kbd>&larr;</kbd> <kbd>&rarr;</kbd> / <kbd>空格</kbd></td><td>上一页 / 下一页</td></tr>
-            <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>跳到第一页 / 最后一页</td></tr>
-            <tr><td><kbd>F</kbd></td><td>进入 / 退出全屏</td></tr>
-            <tr><td><kbd>?</kbd></td><td>打开本帮助</td></tr>
-            <tr><td><code>#/页码</code></td><td>地址栏深链定位，如 <code>#/5</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
+<xq-include file="/partials/slides/deck-ui.html"></xq-include>
 
 <xq-include file="/partials/footer.html"></xq-include>

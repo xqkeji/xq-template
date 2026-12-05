@@ -60,9 +60,25 @@ function bootstrapClassic() {
 // deck.ts 不存在（非课件工程）时插件整体失效，对原型工程零影响。
 const DECK_SRC = 'ts/deck.ts'
 const DECK_DEST = 'deck/deck.js'
+const HLJS_DEST = 'deck/highlight.min.js'
 
 function deckClassic() {
   let cfg
+  let hasHljs = false
+  // highlight.js 浏览器 bundle（依赖 @highlightjs/cdn-assets）：随 deck.js 一起拷贝，
+  // 并在 deck.js 之前注入（defer 顺序执行，deck.ts 调 window.hljs 时已就绪）。
+  // 依赖缺失时静默跳过，代码块降级为无高亮的 pre。
+  const copyHljs = () => {
+    try {
+      const src = require.resolve('@highlightjs/cdn-assets/highlight.min.js')
+      const dest = resolve(cfg.publicDir, HLJS_DEST)
+      mkdirSync(dirname(dest), { recursive: true })
+      copyFileSync(src, dest)
+      hasHljs = true
+    } catch {
+      hasHljs = false
+    }
+  }
   const emit = () => {
     const srcFile = resolve(cfg.root, DECK_SRC)
     if (!existsSync(srcFile)) return
@@ -78,6 +94,7 @@ function deckClassic() {
     const dest = resolve(cfg.publicDir, DECK_DEST)
     mkdirSync(dirname(dest), { recursive: true })
     writeFileSync(dest, out.outputText)
+    copyHljs()
   }
   const isDeckPage = (filename) => /[\\/]pages[\\/]slides([\\/]|$)/.test(filename || '')
   return {
@@ -97,18 +114,18 @@ function deckClassic() {
       order: 'post',
       handler(html, ctx) {
         if (!isDeckPage(ctx?.filename)) return html
-        let src
-        if (cfg.command !== 'build') {
-          src = '/' + DECK_DEST
-        } else {
+        const relSrc = (dest) => {
+          if (cfg.command !== 'build') return '/' + dest
           const rel = ctx?.filename ? relative(cfg.root, dirname(ctx.filename)) : ''
           const depth = rel ? rel.split(sep).length : 0
-          src = (depth ? '../'.repeat(depth) : './') + DECK_DEST
+          return (depth ? '../'.repeat(depth) : './') + dest
         }
-        return {
-          html,
-          tags: [{ tag: 'script', attrs: { defer: '', src }, injectTo: 'bodyClose' }],
+        const tags = []
+        if (hasHljs) {
+          tags.push({ tag: 'script', attrs: { defer: '', src: relSrc(HLJS_DEST) }, injectTo: 'bodyClose' })
         }
+        tags.push({ tag: 'script', attrs: { defer: '', src: relSrc(DECK_DEST) }, injectTo: 'bodyClose' })
+        return { html, tags }
       },
     },
   }
