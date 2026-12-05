@@ -3,6 +3,11 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.21] - 2026-12-05
+
+### 变更
+- 帮助可发现性:`npm create xq-template -h` 会被 npm 自身拦截(打印 npm 的 init 帮助,脚手架不执行,属 npm 行为无法从包侧接管)。内置帮助与 README 补充可用路径:`npx create-xq-template -h`(npx 不拦截 `-h`)、`npm create xq-template -- --help`、不带项目名直接运行。
+
 ## [0.1.20] - 2026-12-05
 
 ### 新增
@@ -150,6 +155,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.1.21]: https://github.com/xqkeji/xq-template/compare/v0.1.20...v0.1.21
 [0.1.20]: https://github.com/xqkeji/xq-template/compare/v0.1.19...v0.1.20
 [0.1.19]: https://github.com/xqkeji/xq-template/compare/v0.1.18...v0.1.19
 [0.1.18]: https://github.com/xqkeji/xq-template/compare/v0.1.17...v0.1.18

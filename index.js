@@ -86,10 +86,11 @@ const HELP = `xq-template — 基于 Vite + xq 插件的 HTML 产品原型脚手
   --slides, --ppt 启用课件(deck)模式: 拷入 slides 页面 / deck 引擎 / _slides.scss / 版式片段
   -h, --h, --help 显示本帮助
 
-帮助提示: npm create xq-template --help 会被 npm 自身拦截(打印 npm 的 init 帮助),
-  看不到本脚手架帮助。想看脚手架帮助, 用以下任一方式:
+帮助提示: npm create xq-template -h / --help 会被 npm 自身拦截(打印 npm 的 init 帮助,
+  脚手架不会被执行), 这是 npm 的行为, 包侧无法接管。想看脚手架帮助, 用以下任一方式:
     npm create xq-template                    # 不带项目名, 直接打印本帮助
     npm create xq-template -- --help          # 加 -- 分隔把 --help 透传给脚手架
+    npx create-xq-template -h                 # npx 不拦截 -h, 直达脚手架
     node xq-template/index.js --help          # 本地直连脚本
 
 npm 传选项的两种方式（--slides / --ppt 等自定义 flag 会被 npm 吞成 npm_config_* 环境变量，

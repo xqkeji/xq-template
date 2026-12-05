@@ -46,7 +46,7 @@ node xq-template/index.js my-course --ppt --install   # 本地直连脚本，选
 | `--slides`, `--ppt` | 启用课件（deck）模式：拷入课件目录页、`src/pages/slides/<章节>/` 示例课件、`deck.ts` 翻页引擎（页内目录 / fragment 逐步显示 / 演讲者备注 / 测验计分 / 沉浸模式 / 跨章节导航 / 触摸 / 数字键 / 固定舞台）、`_slides.scss` 布局与 8 套主题、`src/partials/slides/` 版式片段（含 deck-ui 公共骨架），highlight.js 代码高亮与带书签的 `--slides` PDF 导出，并在 README / AGENTS.md 补充课件说明、首页改为课件目录 |
 | `-h`, `--h`, `--help` | 显示用法与选项 |
 
-> **查看脚手架帮助**：`npm create xq-template --help` 会被 **npm 自身拦截**（打印的是 npm 的 `init` 帮助，不是脚手架的）。要看脚手架帮助请用 `npm create xq-template`（不带项目名）或 `npm create xq-template -- --help`；本地直连脚本用 `node xq-template/index.js --help`。
+> **查看脚手架帮助**：`npm create xq-template -h` / `--help` 会被 **npm 自身拦截**（打印的是 npm 的 `init` 帮助，脚手架不会执行，属 npm 行为无法从包侧接管）。要看脚手架帮助请用 `npm create xq-template`（不带项目名）、`npm create xq-template -- --help`（`--` 分隔透传）或 `npx create-xq-template -h`（npx 不拦截 `-h`）；本地直连脚本用 `node xq-template/index.js --help`。
 
 ### 生成后（产品原型）
 ```bash
