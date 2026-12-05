@@ -1,0 +1,134 @@
+# 更新日志
+
+本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
+版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [0.1.17] - 2026-12-05
+
+### 新增
+- **课件(deck)模式**:生成器新增 `--slides` 选项(别名 `--ppt`),生成教学课件工程:
+  - 首页即「课件目录」,卡片链入各章节;一个章节目录 = 一个独立 HTML 课件(`src/pages/slides/<章节>/index.html`,内置 chapter-1 / chapter-2 示例);
+  - `deck.ts` 翻页引擎(键盘 / 点击热区翻页、进度条、页码、`#/n` 深链、F 全屏、? 帮助、测验反馈),由 `deck-classic` 插件编译为 IIFE 并以 classic script 注入,`file://` 双击产物即可用;
+  - `_slides.scss` 布局引擎(分页 / 过渡 / 深色主题 / `@media print` 分页),作为课件模式 CSS 白名单;
+  - `src/partials/slides/` 可复用版式片段(cover / two-col / quiz);
+  - 章节入口由 `slidesInputs()` 递归扫描自动注册,新增章节零配置;
+  - `npm run pdf -- --slides` 横版 16:9 导出全部课件页为 `slides.pdf`(每幻灯片一页)。
+- 标记机制泛化:模板内 `xq:<tag>` 注释(pdf / slides / noslides)按生成模式自动裁剪,README / AGENTS.md / CLAUDE.md / .gitignore 同步输出课件模式说明。
+- 帮助:`--h` 别名;无项目名时直接打印帮助。
+
+### 变更
+- 自定义选项经 npm 传递时无需 `--` 分隔:自动识别 npm 吞入的 `npm_config_slides` / `npm_config_ppt` / `npm_config_install` 等环境变量(`--no-pdf` 仍建议加 `--`)。
+
+## [0.1.16] - 2026-12-01
+
+### 文档
+- README 同步 `--no-pdf` 用法、选项表与 npm 传参 `--` 分隔说明。
+
+## [0.1.15] - 2026-12-01
+
+### 新增
+- `--no-pdf` 选项:生成不含 PDF 导出的工程(剔除 `export-pdf.mjs`、`pdf` 脚本与 `playwright` / `pdf-lib` 依赖,少装约 36 MB)。
+- 生成工程随附双授权文本(AGPL-3.0-only 或 xqkeji 商业授权)。
+
+### 变更
+- 脚手架与模板工程统一改为双授权许可。
+
+## [0.1.14] - 2026-11-13
+
+### 变更
+- 许可证改为 AGPL-3.0(采用 SPDX 标识符 `AGPL-3.0-only`),更新 LICENSE / NOTICE / package.json 并重新生成产物 banner。
+
+## [0.1.13] - 2026-10-19
+
+### 变更
+- 模板 PDF 导出顺序跟随 `vite.config.mjs` 入口注册顺序(未注册页面按路径排在末尾)。
+
+## [0.1.12] - 2026-09-19
+
+### 变更
+- Bootstrap JS 改为 classic `<script defer>` 注入(`bootstrap-classic` 插件):`file://` 直接双击构建产物时,下拉 / 模态 / 折叠等 Bootstrap 交互依然可用。
+
+## [0.1.11] - 2026-09-19
+
+### 变更
+- Bootstrap / bootstrap-icons 的 CSS 改由 `main.ts` import 经 Vite 打包注入,按 `base: './'` 生成相对路径 `<link>`,兼容 http(s) 与 `file://` 任意嵌套层级。
+
+### 修复
+- 生成器跳过模板目录里残留的本地产物(`node_modules` / `html` / `prototype.pdf` / lockfile / `public/bootstrap`)。
+
+## [0.1.10] - 2026-09-19
+
+### 修复
+- Windows 下模板 PDF 导出无法启动的问题。
+
+### 其他
+- 忽略 `template/package-lock.json`。
+
+## [0.1.9] - 2026-09-19
+
+### 文档
+- 补全 README 项目结构树(ts / scss 布局 + AGENTS / CLAUDE / .github)。
+
+## [0.1.8] - 2026-09-19
+
+### 文档
+- 修正根 README 项目结构为 `src/` 下 TS / SCSS 布局、产物输出 `html/`。
+
+## [0.1.7] - 2026-09-19
+
+### 文档
+- README 更新为 TS / SCSS 布局说明;修正模板 LICENSE(SSPL → Apache-2.0)。
+
+## [0.1.6] - 2026-09-19
+
+### 其他
+- CI 升级 `actions/checkout` 与 `actions/setup-node` 到 v5(Node 24 运行时)。
+
+## [0.1.5] - 2026-09-19
+
+### 修复
+- 规范 bin 路径(去掉 `./` 前缀,消除 npm 误报警告)。
+
+## [0.1.4] - 2026-09-18
+
+### 变更
+- 工程结构完善。
+
+## [0.1.3] - 2026-09-16
+
+### 变更
+- 许可证改为 Apache-2.0;新增 NOTICE 归属声明(xqkeji framework)。
+
+## [0.1.2] - 2026-09-16
+
+### 修复
+- package.json 补充 repository url(OIDC provenance 需要);`index.js` 置可执行位以保证 bin 入口生效。
+
+## [0.1.1] - 2026-09-16
+
+### 新增
+- dev server 自动打开浏览器;`vite-plugin-xq-cp-dep` 升至 ^1.1.2;AGENTS.md AI Bootstrap 生成规范;组件样板间页面。
+
+## [0.1.0] - 2026-09-15
+
+### 新增
+- 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
+
+[0.1.17]: https://github.com/xqkeji/xq-template/compare/v0.1.16...v0.1.17
+[0.1.16]: https://github.com/xqkeji/xq-template/compare/v0.1.15...v0.1.16
+[0.1.15]: https://github.com/xqkeji/xq-template/compare/v0.1.14...v0.1.15
+[0.1.14]: https://github.com/xqkeji/xq-template/compare/v0.1.13...v0.1.14
+[0.1.13]: https://github.com/xqkeji/xq-template/compare/v0.1.12...v0.1.13
+[0.1.12]: https://github.com/xqkeji/xq-template/compare/v0.1.11...v0.1.12
+[0.1.11]: https://github.com/xqkeji/xq-template/compare/v0.1.10...v0.1.11
+[0.1.10]: https://github.com/xqkeji/xq-template/compare/v0.1.9...v0.1.10
+[0.1.9]: https://github.com/xqkeji/xq-template/compare/v0.1.8...v0.1.9
+[0.1.8]: https://github.com/xqkeji/xq-template/compare/v0.1.7...v0.1.8
+[0.1.7]: https://github.com/xqkeji/xq-template/compare/v0.1.6...v0.1.7
+[0.1.6]: https://github.com/xqkeji/xq-template/compare/v0.1.5...v0.1.6
+[0.1.5]: https://github.com/xqkeji/xq-template/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/xqkeji/xq-template/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/xqkeji/xq-template/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/xqkeji/xq-template/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/xqkeji/xq-template/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/xqkeji/xq-template/releases/tag/v0.1.0
