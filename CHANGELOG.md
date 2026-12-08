@@ -3,6 +3,11 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.1] - 2026-12-08
+
+### 修复
+- **项目名支持中文等 Unicode 文字**：原校验 `/^[\w.-]+$/` 中 `\w` 仅匹配 ASCII，导致 `PHP程序设计基础教程` 一类项目名被拒。改用 `/^[\p{L}\p{N}._-]+$/u`（`\p{L}` 含中文等文字的字母、`\p{N}` 含数字）并显式挡住 Windows 禁用字符 `\ / : * ? " < > |`；项目名仍用于目录名与 `package.json` 的 `name`，本地工程安装构建不受影响，如需发布 npm 应改用 ASCII 名。内置帮助与 README 同步说明。
+
 ## [0.2.0] - 2026-12-06
 
 ### 变更
@@ -195,6 +200,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.2.1]: https://github.com/xqkeji/xq-template/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/xqkeji/xq-template/compare/v0.1.25...v0.2.0
 [0.1.25]: https://github.com/xqkeji/xq-template/compare/v0.1.24...v0.1.25
 [0.1.24]: https://github.com/xqkeji/xq-template/compare/v0.1.23...v0.1.24

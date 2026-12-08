@@ -16,6 +16,8 @@
 
 ## 使用方式
 
+> **项目名**：允许字母/数字/./-/_ 及中文等 Unicode 文字（例如 `PHP程序设计基础教程`），不含 `\ / : * ? " < > |`。中文名会写进生成工程的 `package.json` 的 `name` 与课件/文档标题，本地安装与构建不受影响；若日后要把生成工程发布到 npm，需把 `name` 改成 ASCII。
+
 ### 发布到 npm 之后
 ```bash
 npm create xq-template my-prototype                 # 产品原型工程

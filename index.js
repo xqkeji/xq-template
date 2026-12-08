@@ -109,6 +109,10 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
   （表现为没有新功能, 如不提问）。npm cache clean --force 不会清 _npx,
   需手动删除该目录。确认最新版用: npm create xq-template@<版本号> demo
 
+项目名: 允许字母/数字/./-/_ 及中文等 Unicode 文字（如 PHP程序设计基础教程），
+  不含 \\ / : * ? " < > |；中文名会写进 package.json 的 name，本地工程正常安装构建，
+  若日后要发布到 npm 需改成 ASCII 名。
+
 示例:
   npm create xq-template my-prototype
   npm create xq-template my-course -- --ppt
@@ -206,8 +210,11 @@ if (!withSlides) dropTags.add('slides')
 if (withSlides) dropTags.add('noslides')
 const targetDir = path.resolve(process.cwd(), projectName)
 
-if (!/^[\w.-]+$/.test(projectName)) {
-  fail(`项目名不合法: ${projectName || '(未提供)'}（仅允许字母/数字/./-/_）`)
+// 项目名同时用作目录名与 package.json 的 name：
+// - 目录名在 Windows 下允许中文等 Unicode 文字，但禁用 \ / : * ? " < > |
+// - \p{L}\p{N} 覆盖中文等文字的字母/数字，本地课件工程不发布 npm，中文 name 不影响 install / build
+if (/[\\/:*?"<>|]/.test(projectName) || !/^[\p{L}\p{N}._-]+$/u.test(projectName)) {
+  fail(`项目名不合法: ${projectName || '(未提供)'}（仅允许字母/数字/./-/_ 及中文等文字，不含 \\ / : * ? " < > |）`)
 }
 
 if (existsSync(targetDir) && (await fs.readdir(targetDir)).length > 0) {
