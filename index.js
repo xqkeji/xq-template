@@ -18,17 +18,18 @@ const BINARY_EXTS = new Set([
 const SKIP_TOP_LEVEL = new Set([
   'node_modules', '.git', 'html', 'prototype.pdf', 'ppt.pdf', 'package-lock.json',
 ])
-// 构建期由插件生成的 vendor 目录（模板自身 public/ 下用户资源仍会拷贝）
-const SKIP_GENERATED = ['public/bootstrap', 'public/deck']
+// 构建期由插件生成的 vendor 目录 / 导出产物目录（模板 public/ 下用户资源仍会拷贝）
+const SKIP_GENERATED = ['public/bootstrap', 'public/deck', 'docs/out']
 // --no-pdf 时整份不拷入的文件
 const PDF_ONLY_FILES = ['export-pdf.mjs']
-// 未加 --ppt / --slides 时整份不拷入的课件（deck）文件 / 目录与教学文档源
+// 未加 --ppt / --slides 时整份不拷入的课件（deck）文件 / 目录、教学文档源与文档导出脚本
 const SLIDES_ONLY_PATHS = [
   'src/ts/deck.ts',
   'src/scss/_ppt.scss',
   'src/pages/ppt',
   'src/partials/ppt',
   'docs',
+  'export-docs.mjs',
 ]
 const isUnder = (rel, dir) => rel === dir || rel.startsWith(dir + '/')
 
@@ -67,12 +68,11 @@ function applyMarkers(text, dropTags) {
 
 // playwright / pdf-lib 是 devDependencies 的末尾两项，整行删会留下尾逗号，
 // 所以走 JSON 解析再按原 EOL 序列化
-function dropPdfJsonKeys(text) {
+function dropJsonKeys(text, { scripts = [], devDependencies = [] }) {
   const eol = text.includes('\r\n') ? '\r\n' : '\n'
   const pkg = JSON.parse(text)
-  delete pkg.scripts?.pdf
-  delete pkg.devDependencies?.playwright
-  delete pkg.devDependencies?.['pdf-lib']
+  for (const key of scripts) delete pkg.scripts?.[key]
+  for (const key of devDependencies) delete pkg.devDependencies?.[key]
   return JSON.stringify(pkg, null, 2).split('\n').join(eol) + eol
 }
 
@@ -86,7 +86,8 @@ const HELP = `xq-template — 基于 Vite + xq 插件的 HTML 产品原型脚手
   --install       脚手架生成后自动执行 npm install
   --no-pdf        不启用 PDF 导出: 不拷 export-pdf.mjs, 去掉 pdf 脚本与 playwright / pdf-lib
   --ppt, --slides 启用课件(deck)模式: 拷入 src/pages/ppt 示例课件、deck 引擎、_ppt.scss、
-                  版式片段与 docs 教学文档骨架（大纲 / 授课计划 / 教案 / 教材）
+                  版式片段, 与 docs 教学文档骨架（教学大纲 / 授课计划 / 教案 / 教材 /
+                  章节测试 / 上机实验）和 npm run doc 的 Word 导出脚本
   -h, --h, --help 显示本帮助
 
 帮助提示: npm create xq-template -h / --help 会被 npm 自身拦截(打印 npm 的 init 帮助,
@@ -128,7 +129,8 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
   · bootstrap               最新版 UI 框架
   · export-pdf.mjs          用 Playwright 把所有页面合并导出为一个 PDF（--no-pdf 时不含）
   · deck 课件模式           单页幻灯片 + classic script 翻页引擎（--ppt / --slides 时含，见 AGENTS.md 第 8、9 节）
-  · docs 教学文档骨架       大纲 / 授课计划 / 教案 / 教材的 md 底稿目录约定（同上，不进构建产物）
+  · docs 教学文档骨架       教学大纲 / 授课计划 / 教案 / 教材 / 章节测试 / 上机实验的 md 底稿（同上，不进构建产物）
+  · export-docs.mjs         npm run doc 把教学文档导出为 Word（同上，需本机 pandoc，不装不影响构建）
 `
 
 function fail(msg) {
@@ -239,7 +241,8 @@ if (doInstall) {
 
 const pdfStep = skipPdf ? '' : '\n  npm run pdf          # 合并导出 prototype.pdf（首次需: npx playwright install chromium）'
 const slidesStep = withSlides && !skipPdf ? '\n  npm run pdf -- --ppt        # 课件页横版 16:9 导出 ppt.pdf（--only 03 只导指定课时）' : ''
-console.log(`\n下一步:\n  cd ${projectName}\n  npm install          # 若未加 --install\n  npm run dev          # 启动开发服务器\n  npm run build        # 构建 HTML 页面${pdfStep}${slidesStep}`)
+const docStep = withSlides ? '\n  npm run doc -- --all        # docs 教学文档导出 Word 到 docs/out/（需本机 pandoc，未装不影响构建）' : ''
+console.log(`\n下一步:\n  cd ${projectName}\n  npm install          # 若未加 --install\n  npm run dev          # 启动开发服务器\n  npm run build        # 构建 HTML 页面${pdfStep}${slidesStep}${docStep}`)
 
 async function copyTemplate(src, dest, ph) {
   await fs.mkdir(dest, { recursive: true })
@@ -267,7 +270,10 @@ async function copyFileWithReplace(src, dest, ph, rel) {
   }
   let content = await fs.readFile(src, 'utf8')
   content = applyMarkers(content, dropTags)
-  if (skipPdf && rel === 'package.json') content = dropPdfJsonKeys(content)
+  if (rel === 'package.json') {
+    if (skipPdf) content = dropJsonKeys(content, { scripts: ['pdf'], devDependencies: ['playwright', 'pdf-lib'] })
+    if (!withSlides) content = dropJsonKeys(content, { scripts: ['doc'] })
+  }
   for (const [k, v] of Object.entries(ph)) {
     content = content.split(`{{${k}}}`).join(v)
   }

@@ -3,6 +3,46 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.3.0] - 2026-12-08
+
+### 变更
+- **`docs/` 目录改用中文命名并扩到六类**（仅 `--ppt` / `--slides` 模式，`.md` 仍不进构建产物）：
+  `docs/outline/syllabus.md` → **`docs/教学大纲.md`**、`docs/outline/schedule.md` → **`docs/授课计划.md`**（课程级两份，不再单开目录）、
+  `docs/plan/NN-标题.md` → **`docs/教案/NN-标题.md`**、`docs/book/NN-标题.md` → **`docs/教材/NN-标题.md`**，
+  新增 **`docs/章节测试/NN-标题.md`**（正式卷，与课件随堂测验同题同答案）与 **`docs/上机实验/NN-标题.md`**（环境 / 步骤 / 可复现验收点 / 评分表）。
+  `docs/README.md` 保留英文名（工具惯例）。`授课计划.md` 的课时清单表扩列 `教材` / `章节测试` / `上机实验` 路径，仍是跨层唯一来源。
+- `AGENTS.md` / `CLAUDE.md` 第 8、9 节的路径全部改中文目录；第 9 节新增「中文路径与 git」约定：给 AI 读路径用 `git -c core.quotepath=false status`（单命令生效，不依赖各机器的 `core.quotepath`）。
+
+### 新增
+- **`export-docs.mjs` 与 `npm run doc`**：零 npm 依赖的 pandoc 薄封装（只做参数转发与落盘目录管理，不引入任何包）。
+  `npm run doc` 列出可导出的 `.md`；`npm run doc -- 教案/01` 按路径子串匹配（写课时编号即可，可多个）；`--all` 全导；
+  `--ref <word.docx>` 指定参考模板，默认自动采用 `docs/templates/word.docx`（存在时）。
+  产物按 `docs/` 的结构镜像落到 `docs/out/<子路径>/<同名>.docx`（`docs/out/` 已 gitignore，生成器整目录跳过）。
+  **路径按参数数组交给 pandoc，中文与空格都不需要手写引号**；`pandoc` 不在 PATH 时用 `PANDOC_BIN` 指定可执行文件全路径，
+  若该路径是 `.cmd` / `.bat` 壳则经 `cmd.exe /d /c` 转发（参数仍走数组，不启用 shell 拼接），
+  未安装时脚本打印安装方式并以退出码 1 结束——不影响 `npm run build` / `npm run pdf`。
+- 生成器：`export-docs.mjs` 纳入课件模式裁剪集（原型工程不含该文件、`package.json` 也不含 `doc` 脚本）；
+  `SKIP_GENERATED` 增加 `docs/out`；帮助与「下一步」提示同步中文目录名与 `npm run doc`。
+
+### 文档
+- 取证运行（四组生成，均为真实执行）：`t-plain` / `t-ppt --ppt` / `t-plain-nopdf` / `t-ppt-nopdf --ppt --no-pdf`。
+  原型模式不含 `docs/`、`export-docs.mjs`，`scripts` 无 `doc`，无 deck 文件，`.gitignore` 无 `docs/out`，README / AGENTS.md 零 `xq:*` 标记残留；
+  课件模式 `docs/` 为 7 份（`README.md` + 课程级 2 份 + 四类课时级各 1 份），`scripts` 含 `pdf` 与 `doc`；
+  **`--ppt --no-pdf` 去掉 `pdf` 脚本与 `playwright` / `pdf-lib`，但保留 `doc` 脚本与 `export-docs.mjs`**（Word 导出不依赖 Playwright）。
+  `AGENTS.md` 与 `CLAUDE.md` 逐字节相同（课件 94 行 / 原型 65 行，CRLF 与行数一致）。
+- 取证构建：`t-ppt` `npm install && npm run build` 成功（497 ms，CSS 325.87 kB），`t-plain` 成功（325 ms，CSS 312.12 kB），两者 `npm run typecheck` 通过。
+- 取证导出：`npm run pdf -- --ppt` 输出 18 页 / 书签 2 章 18 条，`--only 02` 输出 6 页 / 1 章 6 条；
+  `file://` 双击 `html/pages/ppt/01-课件骨架与规范/index.html` 得 12 张幻灯片，`→` 翻页（`#/2`、计数 `2 / 12`）、`M` 键页内目录 12 项、
+  导航条「下一章：02 编写教学内容」跳入 6 页课件、「上一章」与「返回课件目录」（2 张卡片）均可用，测验徽标 `✓ 0/1`，无 `pageerror`；
+  02 课时结构页渲染的是中文 `docs/` 树。
+- 取证 `npm run doc`：无参数列出 6 份课时级 / 课程级文档（`README.md`、`docs/out/`、`docs/templates/` 均不入列表）；
+  `-- 01` 匹配 4 份、`-- 03` 匹配 1 份、`-- 99` 报错并列出可用文档（退出码 1）、`-- 03 99` 部分命中时最终退出码 1；
+  本机未装 pandoc 时打印 winget / choco 与 `PANDOC_BIN` 提示后退出码 1，同工程 `npm run build` / `npm run pdf` 不受影响。
+- 取证参数传递：`PANDOC_BIN` 指向桩脚本（**桩而非真 pandoc**，本机无 pandoc，真 `.docx` 生成未实测）跑 `--all` 得 7/7，
+  产物按 `docs/` 结构镜像落 `docs/out/`（含 `docs/out/教案/`、`docs/out/章节测试/` 子目录），
+  带空格的中文名 `教案/03 带 空格 标题.md` 正常导出，`docs/templates/word.docx` 存在时自动作为 `--reference-doc` 传入。
+- 取证 `SKIP_GENERATED`：把带 `template/docs/out/*.docx` 陈旧产物的仓库副本跑生成，导出产物未被拷进新工程。
+
 ## [0.2.1] - 2026-12-08
 
 ### 修复
@@ -200,6 +240,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.3.0]: https://github.com/xqkeji/xq-template/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/xqkeji/xq-template/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/xqkeji/xq-template/compare/v0.1.25...v0.2.0
 [0.1.25]: https://github.com/xqkeji/xq-template/compare/v0.1.24...v0.1.25

@@ -33,6 +33,7 @@ npm run pdf      # 合并 html/ 下所有页面，导出 prototype.pdf  # xq:pdf
 <!-- xq:pdf:end -->
 <!-- xq:slides:begin -->
 | `npm run pdf -- --ppt` | 只导出课件页（含 `.deck`），横版 16:9、每幻灯片一页 → `ppt.pdf`；`--only 03` 只导指定课时（`--slides` 为同义别名） |
+| `npm run doc` | 列出 `docs/` 下可导出的教学文档；`npm run doc -- 03` 按编号导出，`--all` 全导 → `docs/out/*.docx`（需本机 pandoc，未装不影响构建） |
 <!-- xq:slides:end -->
 
 ## 目录结构
@@ -52,10 +53,14 @@ src/pages/ppt/<NN-标题>/index.html  # 一次授课一个 HTML 课件（deck，
 src/partials/ppt/              # 可复用幻灯片版式片段（cover / two-col / quiz / goals / section / compare / timeline / summary / end / code / deck-ui）
 src/scss/_ppt.scss             # deck 布局引擎样式（分页 / 过渡 / 打印白名单）
 src/ts/deck.ts                 # 翻页引擎（构建期由 deck-classic 插件编译注入，已 gitignore 产物）
-docs/README.md                 # 教学文档流水线约定（大纲 → 计划 → 教案 / 教材 → 课件）
-docs/outline/                  # syllabus.md 教学大纲、schedule.md 授课计划（课时清单的唯一来源）
-docs/plan/NN-标题.md           # 教案：一次授课一份
-docs/book/NN-标题.md           # 教材：一次授课一份
+docs/README.md                 # 教学文档流水线约定（教学大纲 → 授课计划 → 教案 / 教材 / 章节测试 / 上机实验 → 课件）
+docs/教学大纲.md                # 课程级一份：定位 / 目标 / 学时学分 / 考核
+docs/授课计划.md                # 课程级一份：课时清单的唯一来源（编号是跨层主键）
+docs/教案/NN-标题.md            # 一次授课一份：环节顺序 = 幻灯片页序
+docs/教材/NN-标题.md            # 一次授课一份：课件正文的取材来源
+docs/章节测试/NN-标题.md        # 正式卷：与课件随堂测验同题同答案
+docs/上机实验/NN-标题.md        # 环境 / 步骤 / 可复现验收点 / 评分表
+export-docs.mjs                # npm run doc：把上面的 .md 导出为 Word（零依赖转发 pandoc，产物落 docs/out/）
 # docs/ 只存 .md 源，不进构建产物（Vite root 是 src/）；导出的 Word / PDF 落 docs/out/（已 gitignore）
 <!-- xq:slides:end -->
 export-pdf.mjs                 # Playwright 合并导出 PDF  # xq:pdf

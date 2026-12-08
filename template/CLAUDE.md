@@ -67,7 +67,7 @@
 
 ## 8. 课件模式（deck）
 本项目启用了课件（幻灯片）模式，生成 / 修改教学课件页时必须遵守：
-- **一次授课 = 一个课件目录**：每个 HTML 课件放在 `src/pages/ppt/<NN-标题>/index.html`（如 `01-课件骨架与规范`、`02-编写教学内容`），彼此独立。`vite.config.mjs` 的 `pptInputs()` 会递归扫描该目录并自动注册每个入口，**新增课件无需改任何配置**（目录名排序即授课顺序，也是 PDF 导出的章节顺序）。编号 `NN` 取自 `docs/outline/schedule.md`，命名禁用字符见第 9 节。
+- **一次授课 = 一个课件目录**：每个 HTML 课件放在 `src/pages/ppt/<NN-标题>/index.html`（如 `01-课件骨架与规范`、`02-编写教学内容`），彼此独立。`vite.config.mjs` 的 `pptInputs()` 会递归扫描该目录并自动注册每个入口，**新增课件无需改任何配置**（目录名排序即授课顺序，也是 PDF 导出的章节顺序）。编号 `NN` 取自 `docs/授课计划.md`，命名禁用字符见第 9 节。
 - **课件目录页是首页 `src/index.html`**：`--ppt` 生成时首页即「课件列表」，用 Bootstrap 卡片列出各课时，链接**用相对路径** `pages/ppt/<NN-标题>/index.html` 进入（不要用 `/` 开头，保证 `file://` 双击也能跳）。新增课件要同步在首页加一张卡片。
 - **课件页结构**：`<body class="deck deck-theme-dark">`（通过 header include 的 `docClass` 传入）。每张幻灯片是一个 `<section class="slide" data-title="页标题">`，放在 `.deck` 容器内；**每页务必写 `data-title`**（页内目录与 PDF 书签都取它，缺省回退首个 h1-h3）。幻灯片**内部**排版仍一律用 Bootstrap class（第 1、4 节规则不变）。点击热区、底部导航条、帮助模态框已整体抽成 `src/partials/ppt/deck-ui.html`，章节页在 `.deck` 之后、footer include 之前放一个 `<xq-include file="/partials/ppt/deck-ui.html">` 即可，**不要再内联重复写**（其中「返回目录」按钮 `href="../../../index.html"` 的路径层级照抄不要改）。**页面首行 include 的 `title="NN 标题"` 必须与目录名同步**：跨课时「上一章 / 下一章」按钮和 PDF 一级书签取的是页面 `<title>`（构建时从 `<xq-include … title="…">` 提取），不是目录名，不同步就会显示成别的课时。
 - **CSS 白名单**：分页、过渡、热区、底部导航条、主题、备注浮层、沉浸模式、打印分页等 deck 效果只允许写在 `src/scss/_ppt.scss`（由 `style.scss` 的 `@use 'ppt'` 引入）。这是对第 1 节「禁止手写布局 CSS」的唯一课件模式豁免——但仅限该文件，且不得影响非 deck 页面（所有规则都挂在 `body.deck` / `.deck` / `.slide` 选择器下）。
@@ -79,17 +79,18 @@
 - **导出 PDF**：`npm run pdf -- --ppt`（`--slides` 是同义别名）只导出含 `.deck` 的课件页（首页目录页不含 deck，自动排除），横版 16:9（297×167mm），每张 `.slide` 一页（依赖 `_ppt.scss` 的 `@media print` 规则），课时顺序即目录名注册顺序，输出 `ppt.pdf`，并按「页面 `<title>` → 各页 `data-title`」自动写入两级 PDF 书签；`--only 03,05` 只导指定课时（按目录名子串匹配）；不带 `--ppt` 仍是原有 A4 竖版行为。导出前必须先 `npm run build`。
 - **验收**：课件页必须验证 `file://` 双击 `html/pages/ppt/<NN-标题>/index.html` 可翻页、可跨课时跳转、可返回目录（classic script 不受 module 限制）；dev 下改 `deck.ts` 会自动重编译，刷新即生效。
 
-## 9. 教学文档流水线（大纲 → 计划 → 教案 / 教材 → 课件）
-课件不是凭空写的。仓库根 `docs/` 存教学文档源（`.md`），**它们不进构建产物**（Vite `root='src'`，只有 html 入口与 `public/` 会进 `html/`），是人与 AI 共用的底稿，可按需导出 Word 或不导出。
+## 9. 教学文档流水线（教学大纲 → 授课计划 → 教案 / 教材 / 章节测试 / 上机实验 → 课件）
+课件不是凭空写的。仓库根 `docs/` 存教学文档源（`.md`，目录与文件名用中文，课时文件用 `NN-标题`），**它们不进构建产物**（Vite `root='src'`，只有 html 入口与 `public/` 会进 `html/`），是人与 AI 共用的底稿，可按需导出 Word 或不导出。
 - **生成方向是单向流水线**，每一层只以上一层为依据：
-  1. `docs/outline/syllabus.md` 教学大纲 → 2. `docs/outline/schedule.md` 授课计划 → 3. `docs/plan/NN-标题.md` 教案 与 `docs/book/NN-标题.md` 教材 → 4. `src/pages/ppt/NN-标题/index.html` 课件。
-  用户让「先出大纲和授课计划」时，阶段 1 定稿前**不要**顺手生成教案或课件。
-- **`schedule.md` 的课时清单是唯一来源**：`课时编号` + `标题` 两列拼出课件目录名、教案与教材的文件名。新增 / 调整一次授课，先改这张表，再动目录与页面；跨层对齐**一律用编号而不是标题**（标题会被改写，编号不会）。
+  1. `docs/教学大纲.md` → 2. `docs/授课计划.md` → 3. `docs/教案/NN-标题.md`、`docs/教材/NN-标题.md`、`docs/章节测试/NN-标题.md`、`docs/上机实验/NN-标题.md` → 4. `src/pages/ppt/NN-标题/index.html` 课件。
+  用户让「先出大纲和授课计划」时，阶段 1 定稿前**不要**顺手生成后面几层。
+- **`授课计划.md` 的课时清单是唯一来源**：`课时编号` + `标题` 两列拼出课件目录名与所有课时级文件名（表里已有 教案 / 教材 / 章节测试 / 上机实验 / 课件 五列路径）。新增 / 调整一次授课，先改这张表，再动目录与页面；跨层对齐**一律用编号而不是标题**（标题会被改写，编号不会）。
 - **命名契约**：目录 / 文件名用 `NN-标题`，编号两位零填充、词间用 `-`、不留空格；建议标题 ≤12 字。
   **禁用字符**（实测）：半角 `:` `*` `?` `"` `<` `>` `|` 在 Windows 直接 `EINVAL` 建不出来；`/` 会变成子目录；`#` 目录名合法但会截断 deck 的 `#/n` 深链与章节 `href`——一并禁用。需要冒号用全角 `：`。
   别用 Git Bash 的 `mkdir` 验证文件名合法性：它对含 `:` 的名字会「假成功」，要以 Node / 资源管理器为准。
 - **三处必须同步**（改一处就要改齐，否则导航与书签错位）：目录名 `NN-标题`、页面首行 `<xq-include … title="NN 标题">`、首页卡片链接与卡标题。
-- **教案 ↔ 课件**：`docs/plan/NN-标题.md` 的「教学过程」环节顺序就是幻灯片的页序，每个环节对应一个 `<section class="slide" data-title="环节名">`；页内目录（M 键）与 PDF 二级书签直接取 `data-title`，沿用教案措辞即可自动一致。教材 `docs/book/NN-标题.md` 是课件正文的取材来源，比幻灯片详实。
-- **导出 Word / PDF 不内置**：临时需求直接在会话里用 docx 能力按固定参考模板生成；需要批量重复时再引入 `pandoc --reference-doc`，产物统一落 `docs/out/`（已 gitignore）。**不要为了导出先给工程加依赖**。
-- 目录约定、表格列定义与骨架示例见 `docs/README.md`。
+- **教案 ↔ 课件**：`docs/教案/NN-标题.md` 的「教学过程」环节顺序就是幻灯片的页序，每个环节对应一个 `<section class="slide" data-title="环节名">`；页内目录（M 键）与 PDF 二级书签直接取 `data-title`，沿用教案措辞即可自动一致。教材 `docs/教材/NN-标题.md` 是课件正文的取材来源，比幻灯片详实。章节测试与课件里的随堂测验是**同题同答案的两份东西**，改一处要改两处。
+- **导出 Word**：`npm run doc`（`export-docs.mjs`，零 npm 依赖，只转发 pandoc 参数）——`npm run doc` 列出可导出的文档，`npm run doc -- 03` 按编号 / 路径子串匹配，`npm run doc -- --all` 全导；产物落 `docs/out/`（已 gitignore），有 `docs/templates/word.docx` 时自动作为参考模板。**pandoc 不在本机时脚本会明确报错退出，不影响 `npm run build` / `npm run pdf`，不要为此给工程加依赖**。一次性、少量或要精细排版的 Word 仍可直接在会话里用 docx 能力生成。
+- **中文路径与 git**：中文目录 / 文件名对 git 与构建都正常，但 `git status` 默认把非 ASCII 路径显示成八进制转义。**给 AI 读的路径请用 `git -c core.quotepath=false status`**（单命令生效，不依赖谁的机器上有没有配 `core.quotepath`）。
+- 目录布局、表格列定义与骨架示例见 `docs/README.md`。
 <!-- xq:slides:end -->

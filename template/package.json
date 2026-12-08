@@ -14,6 +14,7 @@
     "build:full": "vite build && xq-banner html",
     "preview": "vite preview",
     "pdf": "node export-pdf.mjs",
+    "doc": "node export-docs.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

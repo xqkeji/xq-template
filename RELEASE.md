@@ -21,14 +21,19 @@ tag 一旦推送即发布,不可撤回(只能发新版本覆盖)。
    node index.js --help                                   # 帮助正常输出
    node index.js t-plain && node index.js t-ppt --ppt        # 两种模式各生成一个临时工程
    ```
-   - `t-plain`:**不得**含 `src/ts/deck.ts`、`src/scss/_ppt.scss`、`src/pages/ppt/`、`src/partials/ppt/`、`docs/`;
+   - `t-plain`:**不得**含 `src/ts/deck.ts`、`src/scss/_ppt.scss`、`src/pages/ppt/`、`src/partials/ppt/`、`docs/`、`export-docs.mjs`;
+     `package.json` 的 `scripts` **不得含** `doc`;
      `README.md` / `AGENTS.md` / `.gitignore` / `src/scss/style.scss` 中**不得残留** `xq:slides` / `xq:noslides` / `xq:pdf` 标记或课件章节内容;
-   - `t-ppt`:上述 deck 文件与 `docs/`（README + outline + plan + book 骨架）齐全,`AGENTS.md` 含「## 8. 课件模式」与「## 9. 教学文档流水线」,`template/AGENTS.md` 与 `template/CLAUDE.md` 逐字节相同;
+   - `t-ppt`:上述 deck 文件与 `docs/`（README + `教学大纲.md` + `授课计划.md` + `教案/` + `教材/` + `章节测试/` + `上机实验/`）齐全,`export-docs.mjs` 与 `scripts.doc` 存在,`AGENTS.md` 含「## 8. 课件模式」与「## 9. 教学文档流水线」,`template/AGENTS.md` 与 `template/CLAUDE.md` 逐字节相同;
    - 两个临时工程分别 `npm install && npm run build` 均应成功;
    - `t-ppt` 还需验证 `file://`:构建后双击 `html/pages/ppt/01-课件骨架与规范/index.html`,
      翻页 / 进度 / 深链 / 测验 / 跨课时「下一章」/ 返回目录可用、无控制台错误(可用 Playwright 脚本自动验证);
      并跑 `npm run pdf -- --ppt`（全课时，书签「N 章 / M 条」）与 `npm run pdf -- --ppt --only 02`（只 1 个课件）；`--slides` 作为别名同样可用;
-   - 验证完毕删除临时工程,不得把 `html/`、`*.pdf`、`package-lock.json` 等产物提交进模板目录。
+   - `npm run doc` 三条路径都要过：无参数时列出 docs 下 6 份课时级文档（不含 `README.md` 与 `docs/out/`）、
+     `npm run doc -- 01` 只命中编号 01 的文件、`npm run doc -- 99` 报错并列出可用文档且退出码 1；
+     本机无 pandoc 时必须打印安装提示并退出码 1（**不得**让 `npm run build` / `npm run pdf` 受影响），
+     装了 pandoc 的机器再抽查一份 `.docx` 是否真生成、中文路径有没有乱码（可用 `PANDOC_BIN` 指向全路径）;
+   - 验证完毕删除临时工程,不得把 `html/`、`*.pdf`、`docs/out/`、`package-lock.json` 等产物提交进模板目录。
 
 4. **工作区干净**
    - `git status` 无未提交的应发布改动,无构建产物混入(`template/html`、`template/prototype.pdf`、`template/ppt.pdf`、`template/public/bootstrap`、`template/public/deck` 均不应被提交)。
