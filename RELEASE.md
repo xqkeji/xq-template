@@ -21,6 +21,11 @@ tag 一旦推送即发布,不可撤回(只能发新版本覆盖)。
    node index.js --help                                   # 帮助正常输出
    node index.js t-plain && node index.js t-ppt --ppt        # 两种模式各生成一个临时工程
    ```
+   - **提问路径**(无 TTY 时用 `XQ_ASK=1` 强制提问,管道输入作答):
+     `XQ_ASK=1 printf '2\n2\n'` → deck 工程且**不含** `export-pdf.mjs` / `scripts.pdf` / `playwright` / `pdf-lib`;
+     `XQ_ASK=1 printf '2\n\n'` → deck 工程且带 PDF(回车=默认带);
+     `XQ_ASK=1 printf '2\n' | node index.js x --no-pdf` → **只问工程类型**,不再问 PDF;
+     `XQ_ASK=0 node index.js x` 与非 TTY 管道 → **完全不提问**,按默认(原型 + 带 PDF),且不得因 readline 悬挂而卡住。
    - `t-plain`:**不得**含 `src/ts/deck.ts`、`src/scss/_ppt.scss`、`src/pages/ppt/`、`src/partials/ppt/`、`docs/`、`export-docs.mjs`;
      `package.json` 的 `scripts` **不得含** `doc`;
      `README.md` / `AGENTS.md` / `.gitignore` / `src/scss/style.scss` 中**不得残留** `xq:slides` / `xq:noslides` / `xq:pdf` 标记或课件章节内容;

@@ -3,6 +3,27 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.4.0] - 2026-12-14
+
+### 新增
+- **创建时提问「是否启用 PDF 导出」**：交互式终端（stdin 与 stdout 均为 TTY）下未给 PDF 相关 flag 时会追问
+  `1) 带 PDF 导出（默认，装 playwright / pdf-lib） / 2) 不带（同 --no-pdf，少装约 36 MB 依赖）`，**回车即带 PDF**；
+  输入 `2` / `no` / `n` / `false` 视为 `--no-pdf`。与已有的工程类型提问共用一个 readline 实例，只开/关一次。
+- **`--pdf` 选项**：显式声明带 PDF 导出、跳过该问（`npm create xq-template demo -- --pdf`）；与 `--no-pdf` 同时给出时按 `--no-pdf` 处理（少装依赖是更安全的一侧）。
+  任一提问都可被对应 flag 单独跳过：给了 `--ppt` 只问 PDF，给了 `--no-pdf` 只问工程类型，都给全则不问。
+
+### 变更
+- 提问只在交互式终端发生；非 TTY（CI、管道、重定向）与 `XQ_ASK=0` 均跳过提问按默认（产品原型 + 带 PDF），行为与 0.3.0 一致。
+  `--no-pdf` 生效时的提示语补充来源说明（`--no-pdf` 或提问选 2）。
+
+### 修复
+- **输入流提前结束会让脚手架静默失败**：0.3.0 的工程类型提问在 stdin 结束（管道 EOF、TTY 下 Ctrl+D）时，
+  `rl.question()` 的 Promise 永不 settle，进程以「Detected unsettled top-level await」退出（Node 退出码 13）且**工程完全不生成**。
+  现在让 readline 的 `close` 事件参与竞争，拿不到答案即按该问的默认处理，生成流程照常完成（退出码 0）。
+
+### 文档
+- 帮助 / README 补 `--pdf` 选项行与「交互式提问」小节（含 `XQ_ASK=1/0` 用法）；`RELEASE.md` 清单第 3 条补提问路径的四组验收（deck+无 PDF、deck+回车带 PDF、`--no-pdf` 时只问一题、`XQ_ASK=0` 与非 TTY 不卡住）。
+
 ## [0.3.0] - 2026-12-08
 
 ### 变更
@@ -240,6 +261,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.4.0]: https://github.com/xqkeji/xq-template/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/xqkeji/xq-template/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/xqkeji/xq-template/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/xqkeji/xq-template/compare/v0.1.25...v0.2.0

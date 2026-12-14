@@ -85,6 +85,7 @@ const HELP = `xq-template — 基于 Vite + xq 插件的 HTML 产品原型脚手
 选项:
   --install       脚手架生成后自动执行 npm install
   --no-pdf        不启用 PDF 导出: 不拷 export-pdf.mjs, 去掉 pdf 脚本与 playwright / pdf-lib
+  --pdf           直接启用 PDF 导出, 不再提问（与 --no-pdf 同时给出时按 --no-pdf 处理）
   --ppt, --slides 启用课件(deck)模式: 拷入 src/pages/ppt 示例课件、deck 引擎、_ppt.scss、
                   版式片段, 与 docs 教学文档骨架（教学大纲 / 授课计划 / 教案 / 教材 /
                   章节测试 / 上机实验）和 npm run doc 的 Word 导出脚本
@@ -104,7 +105,9 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
   npm 11 及更早可不加 --（会被吞成 npm_config_* 环境变量，脚手架已自动识别）。
   也可用不校验未知 flag 的 npx: npx create-xq-template my-course --ppt
   最省事: 不带任何 flag 直接 npm create xq-template my-course，
-  交互式终端会提问选择「产品原型 / 教学课件 deck」。
+  交互式终端会依次提问「产品原型 / 教学课件 deck」和「是否启用 PDF 导出」(回车=带 PDF)。
+  任一提问都可由对应 flag 跳过: --ppt / --slides 定工程类型, --pdf / --no-pdf 定 PDF。
+  非交互式终端(如 CI、管道)不提问, 按默认: 产品原型 + 带 PDF。
 
 注意: npm create / npx 会把包缓存在 ~/.npm/_npx, 裸写包名可能执行旧版本
   （表现为没有新功能, 如不提问）。npm cache clean --force 不会清 _npx,
@@ -165,7 +168,7 @@ if (wantsHelp) {
   process.exit(args.length ? 0 : 1)
 }
 
-const FLAGS = new Set(['--install', '--no-pdf', '--slides', '--ppt', '--h'])
+const FLAGS = new Set(['--install', '--no-pdf', '--pdf', '--slides', '--ppt', '--h'])
 const unknown = args.filter((a) => a.startsWith('-') && !FLAGS.has(a))
 if (unknown.length) {
   fail(`未知参数: ${unknown.join(' ')}\n` +
@@ -175,34 +178,54 @@ if (unknown.length) {
 
 const projectName = args.find((a) => !a.startsWith('-')) ?? ''
 const doInstall = args.includes('--install') || envOn('install')
-const skipPdf = args.includes('--no-pdf') || envOn('no_pdf') || envOn('no-pdf')
+let skipPdf = args.includes('--no-pdf') || envOn('no_pdf') || envOn('no-pdf')
+const wantsPdf = args.includes('--pdf') || envOn('pdf')
 let withSlides = args.includes('--slides') || args.includes('--ppt') || envOn('slides') || envOn('ppt')
 
 // npm 12+ 会把未知 CLI flag 直接拒绝（EUNKNOWNCONFIG），`npm create xq-template demo --slides`
 // 不加 -- 分隔在 npm 层就报错，脚手架根本不会执行；而位置参数不受影响。
-// 因此：交互式终端下未显式指定课件模式时，提问选择工程类型，
-// 让 `npm create xq-template demo`（不带任何 flag）也能进课件模式。
-// XQ_ASK=1 可强制提问（无 TTY 的测试场景），XQ_ASK=0 强制跳过。
-const askSlides =
+// 因此：交互式终端下未显式指定模式时提问，让 `npm create xq-template demo`（不带任何 flag）
+// 也能进课件模式，并决定是否带 PDF 导出。
+// XQ_ASK=1 可强制提问（无 TTY 的测试场景），XQ_ASK=0 强制跳过提问按默认处理。
+const askOn =
   (process.env.XQ_ASK === '1' || (process.stdin.isTTY && process.stdout.isTTY)) &&
   process.env.XQ_ASK !== '0'
-if (!withSlides && askSlides) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout })
-  let ans = ''
+let rl = null
+let stdinClosed = null
+const ask = async (prompt) => {
+  rl ??= createInterface({ input: process.stdin, output: process.stdout })
+  // 输入流结束时(管道 EOF / Ctrl+D) question 的 Promise 永不 settle,顶层 await 会挂死(退出码 13、工程不生成),
+  // 因此让 close 事件参与竞争: 拿不到答案就按该问的默认处理。
+  stdinClosed ??= new Promise((done) => rl.once('close', done))
   try {
-    ans = (await rl.question(
-      '选择工程类型:\n' +
-        '  1) 产品原型（默认）\n' +
-        '  2) 教学课件 deck（同 --ppt / --slides）\n' +
-        '请输入 1 / 2: '
-    )).trim()
+    const ans = await Promise.race([rl.question(prompt), stdinClosed])
+    return typeof ans === 'string' ? ans.trim() : ''
   } catch {
-    /* 输入流中断: 按默认原型处理 */
-  } finally {
-    rl.close()
+    return '' /* 输入流已关闭等异常: 按各自默认处理 */
   }
+}
+
+if (!withSlides && askOn) {
+  const ans = await ask(
+    '选择工程类型:\n' +
+      '  1) 产品原型（默认）\n' +
+      '  2) 教学课件 deck（同 --ppt / --slides）\n' +
+      '请输入 1 / 2: '
+  )
   withSlides = ans === '2' || /^(deck|ppt|slides)$/i.test(ans)
 }
+
+// 两个 flag 都没给才提问；同时给了 --pdf 与 --no-pdf 时按 --no-pdf 处理（少装依赖是更安全的一侧）。
+if (!skipPdf && !wantsPdf && askOn) {
+  const ans = await ask(
+    '是否启用 PDF 导出?\n' +
+      '  1) 带 PDF 导出（默认，装 playwright / pdf-lib）\n' +
+      '  2) 不带（同 --no-pdf，少装约 36 MB 依赖）\n' +
+      '请输入 1 / 2 [回车=1]: '
+  )
+  skipPdf = ans === '2' || /^(no|n|false)$/i.test(ans)
+}
+rl?.close()
 
 // 标记裁剪集合：未启用的模式对应的 xq:<tag> 块 / 行整块删除；
 // noslides = 仅原型模式输出的内容（如首页原型介绍），--slides 时被裁掉
@@ -230,7 +253,7 @@ const placeholders = {
 
 await copyTemplate(TEMPLATE_DIR, targetDir, placeholders)
 console.log(`✓ 已创建项目: ${projectName}`)
-if (skipPdf) console.log('· 按 --no-pdf 生成: 不含 export-pdf.mjs、pdf 脚本与 playwright / pdf-lib')
+if (skipPdf) console.log('· 未启用 PDF 导出: 不含 export-pdf.mjs、pdf 脚本与 playwright / pdf-lib（--no-pdf 或提问选 2）')
 if (withSlides) console.log('· 已启用课件(deck)模式: 含课件页 src/pages/ppt/、deck 引擎、版式片段与 docs 教学文档骨架（见 AGENTS.md 第 8、9 节）')
 
 if (doInstall) {

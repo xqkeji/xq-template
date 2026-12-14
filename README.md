@@ -26,7 +26,16 @@ npm create xq-template my-course -- --ppt           # 教学课件（deck）工�
 npm create xq-template my-course -- --ppt --install # --slides 是 --ppt 的别名，顺带自动装依赖
 ```
 
-> **关于 `--` 分隔**：`--ppt`（别名 `--slides`）、`--install` 是脚手架自定义选项。**npm 12 起会把未知 flag 直接拒绝**（`EUNKNOWNCONFIG: Unknown cli flag`，脚手架不会被执行），因此 `npm create` 方式**必须加 `--` 分隔**透传。npm 11 及更早可不加（npm 会吞成 `npm_config_*` 环境变量，脚手架已自动识别）。也可用不校验未知 flag 的 `npx create-xq-template my-course --ppt`。最省事的写法是不带任何 flag 的 `npm create xq-template my-course`——交互式终端会提问选择「产品原型 / 教学课件 deck」。`--no-pdf` 在 npm 11 也建议加 `--`（npm 对 `--no-*` 取反的处理不同）。
+> **关于 `--` 分隔**：`--ppt`（别名 `--slides`）、`--install` 是脚手架自定义选项。**npm 12 起会把未知 flag 直接拒绝**（`EUNKNOWNCONFIG: Unknown cli flag`，脚手架不会被执行），因此 `npm create` 方式**必须加 `--` 分隔**透传。npm 11 及更早可不加（npm 会吞成 `npm_config_*` 环境变量，脚手架已自动识别）。也可用不校验未知 flag 的 `npx create-xq-template my-course --ppt`。最省事的写法是不带任何 flag 的 `npm create xq-template my-course`——交互式终端会提问（见下）。`--no-pdf` 在 npm 11 也建议加 `--`（npm 对 `--no-*` 取反的处理不同）。
+
+### 交互式提问
+
+不带对应 flag 时，脚手架在**交互式终端**（stdin 与 stdout 都是 TTY）会依次提问：
+
+1. **选择工程类型**：`1)` 产品原型（默认） / `2)` 教学课件 deck —— 等价于 `--ppt` / `--slides`
+2. **是否启用 PDF 导出**：`1)` 带（默认，回车即此） / `2)` 不带 —— 等价于 `--no-pdf`
+
+已经用 flag 指定的那一问不会重复提问（给了 `--ppt` 只问 PDF，给了 `--no-pdf` 只问工程类型，都给全了就不问）。非交互式终端（CI、管道、重定向）不提问，直接按默认：产品原型 + 带 PDF。测试需要强制提问/跳过时可用环境变量 `XQ_ASK=1` / `XQ_ASK=0`。
 
 ### 本地（未发布时）
 ```bash
@@ -47,6 +56,7 @@ node xq-template/index.js my-course --ppt --install   # 本地直连脚本，选
 | --- | --- |
 | `--install` | 生成后自动执行 `npm install` |
 | `--no-pdf` | 不启用 PDF 导出：不拷 `export-pdf.mjs`，去掉 `pdf` 脚本与 `playwright` / `pdf-lib`，同时不生成 README / AGENTS.md / 首页里与 PDF 相关的说明 |
+| `--pdf` | 直接启用 PDF 导出，跳过提问（与 `--no-pdf` 同时给出时按 `--no-pdf` 处理，少装依赖是更安全的一侧） |
 | `--ppt`, `--slides` | 启用课件（deck）模式：拷入课件目录页、`src/pages/ppt/NN-标题/` 示例课件、`deck.ts` 翻页引擎（页内目录 / fragment 逐步显示 / 演讲者备注 / 测验计分 / 沉浸模式 / 跨课时导航 / 触摸 / 数字键 / 固定舞台）、`_ppt.scss` 布局与 8 套主题、`src/partials/ppt/` 版式片段（含 deck-ui 公共骨架）、`docs/` 教学文档骨架（教学大纲 / 授课计划 / 教案 / 教材 / 章节测试 / 上机实验，`.md` 不进构建产物）与 `npm run doc` 的 Word 导出脚本，highlight.js 代码高亮与带书签的 `npm run pdf -- --ppt` 导出，并在 README / AGENTS.md 第 8、9 节补充课件与文档流水线说明、首页改为课件目录 |
 | `-h`, `--h`, `--help` | 显示用法与选项 |
 
