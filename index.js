@@ -15,8 +15,9 @@ const BINARY_EXTS = new Set([
 ])
 
 // 模板目录里若残留本地构建产物 / lockfile（未清理的工作区），不应拷进新生成的工程
+// .npmignore 是发包时的排除清单（npm 不把它打进 tarball，但本地跑脚手架时文件是在的）
 const SKIP_TOP_LEVEL = new Set([
-  'node_modules', '.git', 'html', 'prototype.pdf', 'ppt.pdf', 'package-lock.json',
+  'node_modules', '.git', '.npmignore', 'html', 'prototype.pdf', 'ppt.pdf', 'package-lock.json',
 ])
 // 构建期由插件生成的 vendor 目录 / 导出产物目录（模板 public/ 下用户资源仍会拷贝）
 const SKIP_GENERATED = ['public/bootstrap', 'public/deck', 'docs/out']
@@ -24,6 +25,8 @@ const SKIP_GENERATED = ['public/bootstrap', 'public/deck', 'docs/out']
 const PDF_ONLY_FILES = ['export-pdf.mjs']
 // 未加 --lib 时整份不拷入的组件库接线（库入口 + 库样式 + unbuild 配置）
 const LIB_ONLY_FILES = ['build.config.ts', 'src/ts/index.ts', 'src/scss/component.scss']
+// npm 发包会剥掉 .gitignore，模板里只能以 _gitignore 存名，落地时改回真名
+const RENAME_ON_COPY = new Map([['_gitignore', '.gitignore']])
 // 未加 --ppt / --slides 时整份不拷入的课件（deck）文件 / 目录、教学文档源与文档导出脚本
 const SLIDES_ONLY_PATHS = [
   'src/ts/deck.ts',
@@ -369,7 +372,7 @@ async function copyTemplate(src, dest, ph) {
     if (skipPdf && PDF_ONLY_FILES.includes(rel)) continue
     if (!withLib && LIB_ONLY_FILES.includes(rel)) continue
     if (!withSlides && SLIDES_ONLY_PATHS.some((p) => isUnder(rel, p))) continue
-    const d = path.join(dest, e.name)
+    const d = path.join(dest, RENAME_ON_COPY.get(e.name) ?? e.name)
     if (e.isDirectory()) {
       await copyTemplate(s, d, ph)
     } else {

@@ -4,5 +4,18 @@ testproj
 # 模板工程不锁定依赖版本；且 template/ 会整体打进 npm 包，
 # 带上 lockfile 会把它分发给每个由脚手架生成的项目。
 template/package-lock.json
+# template 的 .gitignore 以 _gitignore 存名（npm 发包会剥掉 .gitignore），git 与 npm pack
+# 都不再认模板目录里那份忽略规则：npm 是按 .gitignore 算打包忽略的，漏了会把
+# template/node_modules 整个发进包（实测 49 → 5049 条、31 MB）。下面等价补一份，
+# 改模板忽略项时要同时动这里和 template/_gitignore。
+template/html
+template/prototype.pdf
+template/ppt.pdf
+template/public/bootstrap
+template/public/deck
+template/docs/out
+template/node_modules
 *.log
 .DS_Store
+template/node_modules/
+template/html/

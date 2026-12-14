@@ -3,6 +3,23 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.5.1] - 2026-12-14
+
+### 修复
+- **`npm create xq-template` 生成的工程没有 `.gitignore`**：npm 发包会把 `.gitignore` 从 tarball 里剔掉
+  （实测 `files: ["template"]` 下包内 0 条 gitignore，连把它显式写进 `files` 也顶不住），
+  只有从 git clone 直接跑 `node index.js` 才带得出去。模板里改以 `template/_gitignore` 存名，
+  `copyTemplate` 落地时按 `RENAME_ON_COPY` 映射回 `.gitignore`。
+- **改名连带丢掉的打包排除规则已补回**：npm 的打包忽略读的是目录内的 ignore 文件，`template/.gitignore` 一改名，
+  `template/node_modules` 就整份进了包（实测 49 → 5049 条、31 MB）。新增 `template/.npmignore` 承担这份排除，
+  根 `.gitignore` 等价补一份以保住本机 git 视图（模板目录里的生成物重新被忽略），
+  `SKIP_TOP_LEVEL` 加入 `.npmignore`，避免本地跑脚手架时把它拷进新生成的工程。
+
+### 其他
+- 自检：`node --check` / `--help` / 默认 + `--ppt` + `--lib` 三种模式各生成一份，均带 `.gitignore` 且无
+  `_gitignore` / `.npmignore` 残留；`npm pack` 回到 50 条（比 v0.5.0 多的那条就是 `template/_gitignore`）；
+  与 `v0.5.0` 的旧脚本同名生成结果 `diff -r --strip-trailing-cr` 逐文件一致。
+
 ## [0.5.0] - 2026-12-14
 
 ### 新增
@@ -290,6 +307,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.5.1]: https://github.com/xqkeji/xq-template/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/xqkeji/xq-template/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/xqkeji/xq-template/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/xqkeji/xq-template/compare/v0.2.1...v0.3.0

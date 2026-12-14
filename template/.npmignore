@@ -1,0 +1,9 @@
+node_modules
+html
+prototype.pdf
+ppt.pdf
+public/bootstrap
+public/deck
+docs/out/
+*.log
+.DS_Store
