@@ -59,8 +59,9 @@
 - 本仓库是 Vite 多页静态站（`root='src'`，构建产物输出到仓库根 `html/`）。**`src/` 下的 HTML 源文件不能用浏览器直接打开**：页面使用 `<xq-include>` 公共片段（以及可选的 `<?=$变量?>` 占位符），这些标记只有在经过 Vite 处理（dev / build）后才会被替换并注入 Bootstrap。直接双击/打开 `src/` 下的源文件，会看到未替换的占位标签和缺失样式（破页面）。
 - 预览方式（二选一）：
   1. **开发预览（推荐）**：`npm run dev` 启动 Vite 开发服务器，默认地址 http://localhost:5173/ （具体端口以 `vite.config.mjs` 为准）。浏览器访问 http://localhost:5173/<页面路径> 即可看到已解析的完整页面，并支持热更新。
-  2. **构建产物**：`npm run build` 把站点产出到仓库根 `html/` 目录，之后可直接打开 `html/index.html`（已是完整静态、无占位符的成品；`file://` 下样式、图标与 Bootstrap 交互均正常，仅站点自有的 module 脚本不执行）。
-- **导出 PDF**：`npm run pdf` 用 Playwright 把 `html/` 下所有页面合并导出为单个 `prototype.pdf`（A4、保留背景色）。**页面顺序跟随 `vite.config.mjs` 里 `build.rollupOptions.input` 的注册顺序**（不是文件名字母序）——要调整 PDF 章节顺序就改入口注册顺序；未注册的游离 HTML 会按路径排在末尾。首次需安装浏览器内核：`npx playwright install chromium`。导出前必须先 `npm run build`。 <!-- xq:pdf -->
+  2. **构建产物**：`npm run build` 把站点产出到仓库根 `html/` 目录，之后可直接打开 `html/index.html`（已是完整静态、无占位符的成品；`file://` 下样式、图标与 Bootstrap 交互均正常，仅站点自有的 module 脚本不执行）。 <!-- xq:nolib -->
+  2. **构建产物**：`npm run html` 把站点产出到仓库根 `html/` 目录（组件模式下 `npm run build` 打的是 `dist/` 库产物，见第 10 节），之后可直接打开 `html/index.html`（已是完整静态、无占位符的成品；`file://` 下样式、图标与 Bootstrap 交互均正常，仅站点自有的 module 脚本不执行）。 <!-- xq:lib -->
+- **导出 PDF**：`npm run pdf` 用 Playwright 把 `html/` 下所有页面合并导出为单个 `prototype.pdf`（A4、保留背景色）。**页面顺序跟随 `vite.config.mjs` 里 `build.rollupOptions.input` 的注册顺序**（不是文件名字母序）——要调整 PDF 章节顺序就改入口注册顺序；未注册的游离 HTML 会按路径排在末尾。首次需安装浏览器内核：`npx playwright install chromium`。导出前必须先构建站点（非组件模式 `npm run build`；组件模式的 `npm run pdf` 已自动先跑 `npm run html`）。 <!-- xq:pdf -->
 - **AI 工具预览约定**：当 AI（WorkBuddy / Trae 等会读取本文件或其 `CLAUDE.md` 副本的工具）需要向用户展示某个页面时，**应提供 dev server URL（如 http://localhost:5173/<页面路径>）或 build 后的 `html/<页面>` 产物路径，而不要直接传 `src/` 下的源文件路径**——否则内置预览会被当作未解析源文件打开，呈现破页面。若 dev server 未启动，先执行 `npm run dev` 再提供 URL。
 - 生成器（`xq-template/index.js`）会把本仓库 `AGENTS.md` 与 `CLAUDE.md` 一并拷贝到新项目，因此以上约定对所有由本模板生成的项目自动生效。
 <!-- xq:slides:begin -->
@@ -94,3 +95,15 @@
 - **中文路径与 git**：中文目录 / 文件名对 git 与构建都正常，但 `git status` 默认把非 ASCII 路径显示成八进制转义。**给 AI 读的路径请用 `git -c core.quotepath=false status`**（单命令生效，不依赖谁的机器上有没有配 `core.quotepath`）。
 - 目录布局、表格列定义与骨架示例见 `docs/README.md`。
 <!-- xq:slides:end -->
+<!-- xq:lib:begin -->
+
+## 10. 组件打包（把本仓库同时做成可引入的组件包）
+本工程带 `build.config.ts`、`src/ts/index.ts`、`src/scss/component.scss` 三处接线，`npm run build` 打**库产物**到 `dist/`，站点构建改名为 `npm run html`（第 7 节）。参考实现见 `xq-rows`（`xq-mask` / `xq-confirm` 同一套形态）。
+- **产物**：`dist/index.mjs` + `index.cjs` + `index.d.ts`（打包器 / TS 工程 import 用）、`dist/js/component.js` + `.min.js`（classic `<script>` 用）、`dist/css/component.css` + `.min.css`。版权头由 `npx xq-banner`（无参只写 `dist/*`，不动 `src/`）在链路末尾补上。
+- **对外 API 只从 `src/ts/index.ts` 导出**：组件本体写 `src/ts/*.ts`，`index.ts` 负责 re-export；页面（`src/pages/**`）继续直接引源文件、不走 `dist/`，所以改组件不需要先 build 也能在 dev 里生效。
+- **`window.xqComponent` 不是可选的**：esbuild `--bundle` 默认产 IIFE 并**丢弃顶层 export**，`<script>` 用法拿不到模块导出，只能靠这个全局。重命名组件时同步改 `index.ts` 里的全局名与文档。
+- **有 DOM 单例的依赖不能被 `inlineDependencies` 内联**（如 `xq-confirm` 的 `#xq-bs-modal`）：这类包留在 `dependencies` 里让 unbuild 外置，宿主与组件共用同一份实例；`inlineDependencies: true` 只会内联 devDependencies 级别的工具。
+- **`build.config.ts` 里的 `failOnWarn: false` 不要删**：`clean: true` 每轮先清空 `dist/`，而 `exports` 指向的 `dist/css/*` 要到后面的 `sass` / `min-css` 步骤才存在，unbuild 的「package.json 引用的文件缺失」检查会把它当失败并以退出码 1 中断整条链路。
+- **`exports` 一旦存在就禁止深层引用**：`xq-rows/dist/index.mjs` 这类路径会得到 `ERR_PACKAGE_PATH_NOT_EXPORTED`；新增对外文件（例如新的 css）要在 `exports` 里补一条子路径。
+- **发布前**：`package.json` 的 `private: true` 要去掉、`version` 要定、`repository` / `homepage` 建议补；npm 不接受中文包名，所以组件包的 `name` 用 ASCII。`files: ["dist"]` 已保证 `src/`、`html/` 不进包，发布前用 `npm pack` 核对文件清单。
+<!-- xq:lib:end -->

@@ -20,13 +20,26 @@ tag 一旦推送即发布,不可撤回(只能发新版本覆盖)。
    node --check index.js                                  # 语法
    node index.js --help                                   # 帮助正常输出
    node index.js t-plain && node index.js t-ppt --ppt        # 两种模式各生成一个临时工程
+   node index.js t-lib --lib                                # 组件打包模式（下面要真跑构建）
    ```
-   - **提问路径**(无 TTY 时用 `XQ_ASK=1` 强制提问,管道输入作答):
+   - **提问路径**(无 TTY 时用 `XQ_ASK=1` 强制提问,管道输入作答,三问顺序 = 工程类型 → PDF → 组件打包):
      `XQ_ASK=1 printf '2\n2\n'` → deck 工程且**不含** `export-pdf.mjs` / `scripts.pdf` / `playwright` / `pdf-lib`;
      `XQ_ASK=1 printf '2\n\n'` → deck 工程且带 PDF(回车=默认带);
      `XQ_ASK=1 printf '2\n' | node index.js x --no-pdf` → **只问工程类型**,不再问 PDF;
-     `XQ_ASK=0 node index.js x` 与非 TTY 管道 → **完全不提问**,按默认(原型 + 带 PDF),且不得因 readline 悬挂而卡住。
-   - `t-plain`:**不得**含 `src/ts/deck.ts`、`src/scss/_ppt.scss`、`src/pages/ppt/`、`src/partials/ppt/`、`docs/`、`export-docs.mjs`;
+     `XQ_ASK=0 node index.js x` 与非 TTY 管道 → **完全不提问**,按默认(原型 + 带 PDF + 不带组件打包),且不得因 readline 悬挂而卡住;
+     `XQ_ASK=1 node index.js x < /dev/null`(stdin 立即 EOF)→ 三问全部拿不到答案,仍应**退出码 0 且工程正常生成**(默认形态),不得静默失败;
+   - **`--lib` 路径**:
+     `node index.js t-x --lib --no-lib` 与 `node index.js t-x2 --no-lib` → 均回到无组件打包(冲突取少装依赖的一侧);
+     `node index.js t-libnp --lib --no-pdf` → 无 `export-pdf.mjs` / `scripts.pdf` / `playwright`,但 `html` / `build` / `convert` / `min-js` / `sass` / `min-css` 齐全;
+     `node index.js t-pptlib --ppt --lib` → deck 文件与 lib 文件共存,`scripts.pdf` 为 `npm run html && node export-pdf.mjs`;
+     `t-lib` 要真跑 `npm install && npm run typecheck && npm run build && npm run html && npm pack`:
+     `dist/` 恰好 8 个文件(`index.mjs` / `index.cjs` / `index.d.ts` / `package.json` / `js/component(.min).js` / `css/component(.min).css`),
+     `index.d.ts` 导出 `bind`,`dist/js/component.js` 是内含 `window.xqComponent` 的 IIFE,`node --check` 两个 JS 产物通过,tarball 不含 `src/` 与 `html/`;
+     生成的 `build.config.ts` 必须保留 `failOnWarn: false`(否则 unbuild 因 `exports` 指向后段才生成的 `dist/css/*` 而 `clean: true` 每轮清空 dist,会以退出码 1 中断整条 build);
+   - **零回归**:无 flag + 非 TTY 生成的工程应与上一版 tag 的副本逐文件一致 —— 用 `git archive <上一版 tag> | tar -x` 取出**自洽的旧脚本**再生成
+     (拿 `git show HEAD:index.js` 配已改过的 `template/` 会让新文档标记泄漏进旧逻辑的结果),比对用 `diff -r --strip-trailing-cr` 抵消本机 `core.autocrlf=true` 的 EOL 差异;
+     非 `--lib` 工程的 `README.md` / `AGENTS.md` / `CLAUDE.md` 中**不得残留** `xq:lib` / `xq:nolib` 标记或「组件打包」章节。
+   - `t-plain`:**不得**含 `src/ts/deck.ts`、`src/scss/_ppt.scss`、`src/pages/ppt/`、`src/partials/ppt/`、`docs/`、`export-docs.mjs`、`build.config.ts`、`src/ts/index.ts`、`src/scss/component.scss`;
      `package.json` 的 `scripts` **不得含** `doc`;
      `README.md` / `AGENTS.md` / `.gitignore` / `src/scss/style.scss` 中**不得残留** `xq:slides` / `xq:noslides` / `xq:pdf` 标记或课件章节内容;
    - `t-ppt`:上述 deck 文件与 `docs/`（README + `教学大纲.md` + `授课计划.md` + `教案/` + `教材/` + `章节测试/` + `上机实验/`）齐全,`export-docs.mjs` 与 `scripts.doc` 存在,`AGENTS.md` 含「## 8. 课件模式」与「## 9. 教学文档流水线」,`template/AGENTS.md` 与 `template/CLAUDE.md` 逐字节相同;

@@ -1,6 +1,6 @@
 # create-xq-template
 
-基于 **Vite 8** + xq 插件体系的 **HTML 产品原型**脚手架。一条命令生成一个自带多页面、片段复用、版权信息生成、并可一键导出 PDF 的原型工程（不需要 PDF 导出可加 `--no-pdf`）。加 `--ppt`（别名 `--slides`）则生成**教学课件（deck）**工程：首页为课件目录，**一次授课对应一个全屏 HTML 课件**（`src/pages/ppt/NN-标题/`），并附 `docs/` 教学文档底稿约定（教学大纲 / 授课计划 / 教案 / 教材 / 章节测试 / 上机实验，中文目录、`.md` 不进构建产物，`npm run doc` 可导出 Word）。课件支持键盘/触摸翻页、页内目录（M 键）、要点逐步显示、演讲者备注（N 键）、测验计分（localStorage 持久化）、沉浸模式（I 键）、跨课时上一章/下一章、8 套配色主题、代码高亮、深链、固定 16:9 舞台，以及带书签的横版 PDF 导出。
+基于 **Vite 8** + xq 插件体系的 **HTML 产品原型**脚手架。一条命令生成一个自带多页面、片段复用、版权信息生成、并可一键导出 PDF 的原型工程（不需要 PDF 导出可加 `--no-pdf`）。加 `--lib` 还能把工程同时做成**可引入的组件包**：`npm run build` 打库产物到 `dist/`（`mjs` / `cjs` / `d.ts` / 浏览器 `js` / `css`），站点构建改名为 `npm run html`。加 `--ppt`（别名 `--slides`）则生成**教学课件（deck）**工程：首页为课件目录，**一次授课对应一个全屏 HTML 课件**（`src/pages/ppt/NN-标题/`），并附 `docs/` 教学文档底稿约定（教学大纲 / 授课计划 / 教案 / 教材 / 章节测试 / 上机实验，中文目录、`.md` 不进构建产物，`npm run doc` 可导出 Word）。课件支持键盘/触摸翻页、页内目录（M 键）、要点逐步显示、演讲者备注（N 键）、测验计分（localStorage 持久化）、沉浸模式（I 键）、跨课时上一章/下一章、8 套配色主题、代码高亮、深链、固定 16:9 舞台，以及带书签的横版 PDF 导出。
 
 ## 包含的依赖
 
@@ -13,6 +13,7 @@
 | `xq-util` | 前端基础工具库 |
 | `bootstrap` | 最新版 UI 框架 |
 | `playwright` + `pdf-lib` | 把所有页面合并导出为一个 PDF（`--no-pdf` 时不装，少约 36 MB 依赖） |
+| `unbuild` / `esbuild` / `uglify-js` / `clean-css-cli` | 仅 `--lib` 时装：把 `src/ts` 打成 `dist/index.mjs` + `.cjs` + `.d.ts` + `js/component(.min).js`，把 `src/scss` 编成 `css/component(.min).css` |
 
 ## 使用方式
 
@@ -24,9 +25,10 @@ npm create xq-template my-prototype                 # 产品原型工程
 npm create xq-template my-prototype -- --no-pdf     # 不要 PDF 导出
 npm create xq-template my-course -- --ppt           # 教学课件（deck）工程
 npm create xq-template my-course -- --ppt --install # --slides 是 --ppt 的别名，顺带自动装依赖
+npm create xq-template my-rows -- --lib --install   # 原型站同时做成可引入的组件包
 ```
 
-> **关于 `--` 分隔**：`--ppt`（别名 `--slides`）、`--install` 是脚手架自定义选项。**npm 12 起会把未知 flag 直接拒绝**（`EUNKNOWNCONFIG: Unknown cli flag`，脚手架不会被执行），因此 `npm create` 方式**必须加 `--` 分隔**透传。npm 11 及更早可不加（npm 会吞成 `npm_config_*` 环境变量，脚手架已自动识别）。也可用不校验未知 flag 的 `npx create-xq-template my-course --ppt`。最省事的写法是不带任何 flag 的 `npm create xq-template my-course`——交互式终端会提问（见下）。`--no-pdf` 在 npm 11 也建议加 `--`（npm 对 `--no-*` 取反的处理不同）。
+> **关于 `--` 分隔**：`--ppt`（别名 `--slides`）、`--lib`、`--install` 是脚手架自定义选项。**npm 12 起会把未知 flag 直接拒绝**（`EUNKNOWNCONFIG: Unknown cli flag`，脚手架不会被执行），因此 `npm create` 方式**必须加 `--` 分隔**透传。npm 11 及更早可不加（npm 会吞成 `npm_config_*` 环境变量，脚手架已自动识别）。也可用不校验未知 flag 的 `npx create-xq-template my-course --ppt`。最省事的写法是不带任何 flag 的 `npm create xq-template my-course`——交互式终端会提问（见下）。`--no-pdf` 在 npm 11 也建议加 `--`（npm 对 `--no-*` 取反的处理不同）。
 
 ### 交互式提问
 
@@ -34,8 +36,9 @@ npm create xq-template my-course -- --ppt --install # --slides 是 --ppt 的别�
 
 1. **选择工程类型**：`1)` 产品原型（默认） / `2)` 教学课件 deck —— 等价于 `--ppt` / `--slides`
 2. **是否启用 PDF 导出**：`1)` 带（默认，回车即此） / `2)` 不带 —— 等价于 `--no-pdf`
+3. **是否启用组件打包**：`1)` 不带（默认，回车即此） / `2)` 带 —— 等价于 `--lib`
 
-已经用 flag 指定的那一问不会重复提问（给了 `--ppt` 只问 PDF，给了 `--no-pdf` 只问工程类型，都给全了就不问）。非交互式终端（CI、管道、重定向）不提问，直接按默认：产品原型 + 带 PDF。测试需要强制提问/跳过时可用环境变量 `XQ_ASK=1` / `XQ_ASK=0`。
+已经用 flag 指定的那一问不会重复提问（给了 `--ppt` 只问 PDF 和组件打包，给了 `--no-pdf` 只问工程类型和组件打包，都给全了就不问）。**选了课件 deck 时不问第 3 题**（课件工程没有对外导出需求），所以课件模式最多两问。非交互式终端（CI、管道、重定向）不提问，直接按默认：产品原型 + 带 PDF + 不带组件打包。测试需要强制提问/跳过时可用环境变量 `XQ_ASK=1` / `XQ_ASK=0`（管道按问序逐行喂答案，回车走默认）。
 
 ### 本地（未发布时）
 ```bash
@@ -44,6 +47,7 @@ node xq-template/index.js my-prototype
 node xq-template/index.js my-prototype --no-pdf
 node xq-template/index.js my-course --ppt            # 或 --slides（别名）
 node xq-template/index.js my-course --ppt --install   # 本地直连脚本，选项直接写即可
+node xq-template/index.js my-rows --lib               # 组件打包模式
 ```
 
 > `npm create ./xq-template` 这类本地路径写法在 npm 12 已不被支持（`EUNSUPPORTED: Unrecognized initializer`），本地调试请直连脚本。
@@ -58,6 +62,8 @@ node xq-template/index.js my-course --ppt --install   # 本地直连脚本，选
 | `--no-pdf` | 不启用 PDF 导出：不拷 `export-pdf.mjs`，去掉 `pdf` 脚本与 `playwright` / `pdf-lib`，同时不生成 README / AGENTS.md / 首页里与 PDF 相关的说明 |
 | `--pdf` | 直接启用 PDF 导出，跳过提问（与 `--no-pdf` 同时给出时按 `--no-pdf` 处理，少装依赖是更安全的一侧） |
 | `--ppt`, `--slides` | 启用课件（deck）模式：拷入课件目录页、`src/pages/ppt/NN-标题/` 示例课件、`deck.ts` 翻页引擎（页内目录 / fragment 逐步显示 / 演讲者备注 / 测验计分 / 沉浸模式 / 跨课时导航 / 触摸 / 数字键 / 固定舞台）、`_ppt.scss` 布局与 8 套主题、`src/partials/ppt/` 版式片段（含 deck-ui 公共骨架）、`docs/` 教学文档骨架（教学大纲 / 授课计划 / 教案 / 教材 / 章节测试 / 上机实验，`.md` 不进构建产物）与 `npm run doc` 的 Word 导出脚本，highlight.js 代码高亮与带书签的 `npm run pdf -- --ppt` 导出，并在 README / AGENTS.md 第 8、9 节补充课件与文档流水线说明、首页改为课件目录 |
+| `--lib` | 启用**组件打包**：额外生成 `build.config.ts`、`src/ts/index.ts`（库入口）、`src/scss/component.scss`，`package.json` 补 `files: ["dist"]` / `main` / `module` / `types` / `exports` 与 `unbuild` / `esbuild` / `uglify-js` / `clean-css-cli` 四个开发依赖；站点构建让位改名 `npm run html`，`npm run build` 变成打库产物到 `dist/`（`index.mjs` / `index.cjs` / `index.d.ts` / `js/component(.min).js` / `css/component(.min).css`）；带 PDF 时 `npm run pdf` 自动先跑 `npm run html`；README / AGENTS.md 第 10 节补组件打包说明。**课件模式不问也不受影响** |
+| `--no-lib` | 显式关闭组件打包（纯原型站，默认如此），跳过该问；与 `--lib` 同时给出时按 `--no-lib` 处理（少装依赖是更安全的一侧） |
 | `-h`, `--h`, `--help` | 显示用法与选项 |
 
 > **查看脚手架帮助**：`npm create xq-template -h` / `--help` 会被 **npm 自身拦截**（打印的是 npm 的 `init` 帮助，脚手架不会执行，属 npm 行为无法从包侧接管）。要看脚手架帮助请用 `npm create xq-template`（不带项目名）、`npm create xq-template -- --help`（`--` 分隔透传）或 `npx create-xq-template -h`（npx 不拦截 `-h`）；本地直连脚本用 `node xq-template/index.js --help`。
@@ -93,6 +99,27 @@ npm run doc -- --all         # 把 docs/ 教学文档导出 Word 到 docs/out/�
 >
 > 用 `--no-pdf` 生成的工程没有 `npm run pdf`，也不需要装浏览器内核。
 
+### 生成后（组件打包 `--lib`）
+```bash
+cd my-rows
+npm install
+npm run dev        # 开发服务器照旧，改 src/ts/*.ts 刷新即生效
+npm run html       # 构建 HTML 页面到 html/（原型演示站产物）
+npm run build      # 构建组件库到 dist/（mjs / cjs / d.ts / js / css）
+npm run pdf        # 带 PDF 时已自动先跑 npm run html，再合并导出
+```
+
+> 无打包器的页面这样引（`dist/js/component.min.js` 依赖全局 `bootstrap`，入口挂 `window.xqComponent`）：
+> ```html
+> <link rel="stylesheet" href="/vendor/component.min.css">
+> <script src="/vendor/bootstrap.bundle.min.js"></script>
+> <script src="/vendor/component.min.js"></script>
+> <script>xqComponent()</script>
+> ```
+> TS / 打包器工程用 `import { bind } from '<包名>'`，CSS 走 exports 子路径 `<包名>/css/component.css`。
+> 组件写在哪、为什么必须有 `window` 全局、依赖为什么不能内联，见生成工程的 `AGENTS.md` 第 10 节 / README「组件打包」章节。
+> 库产物文件名固定为 `dist/js/component.js`、`dist/css/component.css`，与项目名（含中文名）无关；真要发到 npm 记得去掉 `package.json` 的 `private: true`。
+
 ## 项目结构（生成后）
 
 ```
@@ -109,9 +136,11 @@ my-prototype/
 │  │  ├─ footer.html             # 公共底部
 │  │  └─ ppt/                    # 【--ppt】可复用幻灯片版式片段（cover / two-col / quiz）
 │  ├─ ts/
+│  │  ├─ index.ts                # 【--lib】组件库入口（对外 API 导出 + window 全局）
 │  │  ├─ main.ts                 # 入口脚本（TypeScript：引入 bootstrap / xq-util）
 │  │  └─ deck.ts                 # 【--ppt】翻页引擎（classic script 注入，file:// 可用）
 │  ├─ scss/
+│  │  ├─ component.scss          # 【--lib】组件样式（npm run sass → dist/css/component.css）
 │  │  ├─ style.scss              # 样式（Sass / SCSS）
 │  │  └─ _ppt.scss                 # 【--ppt】deck 布局引擎（分页 / 过渡 / 打印白名单）
 │  └─ vite-env.d.ts             # Vite 类型声明
@@ -129,13 +158,14 @@ my-prototype/
 ├─ CLAUDE.md                     # AI 助手（Claude Code）开发约定
 ├─ LICENSE                       # 双授权文本（AGPL-3.0-only 或 xqkeji 商业授权）
 ├─ tsconfig.json                 # TypeScript 配置
+├─ build.config.ts               # 【--lib】unbuild 配置（entries: src/ts/index，emitCJS + 声明文件）
 ├─ export-pdf.mjs                # Playwright 合并导出 PDF（--no-pdf 时不生成）
 ├─ export-docs.mjs               # 【--ppt】npm run doc：教学文档导出 Word（零依赖转发 pandoc）
 ├─ vite.config.mjs               # 三个 xq 插件接线（--ppt 时含 deck-classic 注入与课时入口扫描）
 └─ package.json
 ```
 
-> 标注 **【--ppt】** 的文件仅在课件模式（`--ppt` / 别名 `--slides`）生成；产品原型工程不含这些文件，`vite.config.mjs` 中的课件相关逻辑会自动失效。
+> 标注 **【--ppt】** 的文件仅在课件模式（`--ppt` / 别名 `--slides`）生成；标注 **【--lib】** 的文件仅在组件打包模式（`--lib`）生成。产品原型工程不含这些文件，`vite.config.mjs` 中的课件相关逻辑会自动失效。
 
 ## 新增一个页面
 

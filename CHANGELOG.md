@@ -3,6 +3,35 @@
 本文件遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 格式,
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.5.0] - 2026-12-14
+
+### 新增
+- **`--lib` 组件打包模式**：把生成的原型工程同时做成可引入的组件包（约定与 `xq-mask` / `xq-confirm` / `xq-rows` 一致）。
+  额外拷入 `build.config.ts`、`src/ts/index.ts`（库入口，导出 `bind` 并挂 `window.xqComponent`）、`src/scss/component.scss`；
+  `package.json` 补 `files: ["dist"]` / `main` / `module` / `types` / `exports`（`.` 三条件 + `./css/component.css` + `./css/component.min.css`）
+  与 `unbuild` / `esbuild` / `uglify-js` / `clean-css-cli` 四个开发依赖。
+- **`--no-lib` 选项**：显式关闭组件打包、跳过该问（与 `--lib` 同时给出时按 `--no-lib` 处理，少装依赖是更安全的一侧）。
+- **创建时提问「是否启用组件打包」**（第 3 问，接在 PDF 那问之后）：`1)` 不带（默认，回车即此） / `2)` 带；
+  选「教学课件 deck」时**不问**这一问（课件工程没有对外导出需求）。三问共用一个 readline 实例，任一问都可被对应 flag 单独跳过。
+
+### 变更
+- `--lib` 时站点构建让位：原 `npm run build` 的页面构建改名为 `npm run html`，`npm run build` 变成
+  `npx unbuild && npm run convert && npm run min-js && npm run sass && npm run min-css && npx xq-banner`（并删除 `build:full`）；
+  `npm run pdf` 链成 `npm run html && node export-pdf.mjs`，否则 `export-pdf.mjs` 会撞上「未找到构建产物目录」。
+- 不带 `--lib` 时行为与 0.4.0 完全一致（零 lib 文件、`build=vite build`、无新增依赖）；`template/AGENTS.md` 新增第 10 节、
+  `template/README.md` 新增「组件打包」章节，均用 `<!-- xq:lib -->` / `<!-- xq:nolib -->` 标记按模式裁剪，非 lib 工程不留残句。
+
+### 修复
+- **管道里的多行答案只有第一问生效**：0.4.0 的提问用 `rl.question()`，它只能接住「正在 emit 的那一行」，
+  而 `printf '1\n2\n3\n' | XQ_ASK=1 node index.js x` 的三行会在同一个同步循环里全部 emit，
+  第二问之后直接拿不到答案（实测：`printf '2\n2\n'` 只关掉了 deck，PDF 仍是「带」）。
+  改为自建行队列：早到的答案按序缓存、按问序分发；输入流结束后拿不到答案仍按该问的默认返回（不挂死、退出码 0）。
+  纯 TTY 交互行为不变。
+
+### 文档
+- 帮助 / README 补 `--lib` / `--no-lib` 选项行、依赖表一行、生成后命令与 `<script>` 引入示例、「交互式提问」改为三问；
+  `RELEASE.md` 清单补 lib 路径的验收。
+
 ## [0.4.0] - 2026-12-14
 
 ### 新增
@@ -261,6 +290,7 @@
 ### 新增
 - 首个版本:`create-xq-template` 脚手架(Vite 8 + xq 插件体系的 HTML 多页原型工程)与 OIDC Trusted Publishing 发布工作流。
 
+[0.5.0]: https://github.com/xqkeji/xq-template/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/xqkeji/xq-template/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/xqkeji/xq-template/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/xqkeji/xq-template/compare/v0.2.0...v0.2.1

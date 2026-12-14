@@ -22,6 +22,8 @@ const SKIP_TOP_LEVEL = new Set([
 const SKIP_GENERATED = ['public/bootstrap', 'public/deck', 'docs/out']
 // --no-pdf 时整份不拷入的文件
 const PDF_ONLY_FILES = ['export-pdf.mjs']
+// 未加 --lib 时整份不拷入的组件库接线（库入口 + 库样式 + unbuild 配置）
+const LIB_ONLY_FILES = ['build.config.ts', 'src/ts/index.ts', 'src/scss/component.scss']
 // 未加 --ppt / --slides 时整份不拷入的课件（deck）文件 / 目录、教学文档源与文档导出脚本
 const SLIDES_ONLY_PATHS = [
   'src/ts/deck.ts',
@@ -76,6 +78,49 @@ function dropJsonKeys(text, { scripts = [], devDependencies = [] }) {
   return JSON.stringify(pkg, null, 2).split('\n').join(eol) + eol
 }
 
+// --lib 时把 package.json 改成组件库发布形态（与 xq-mask / xq-confirm / xq-rows 一致）：
+// 站点构建让位给 html，build 变成库链路，并补 files / main / module / types / exports 与四个构建工具。
+// 同样走 JSON 往返，不逐行插字符串：脚本值里带 && 与引号，行级替换会破坏缩进和逗号。
+function applyLibJson(text) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n'
+  const pkg = JSON.parse(text)
+  const scripts = pkg.scripts || {}
+  const siteBuild = scripts.build || 'vite build'
+  delete scripts['build:full']
+  scripts.html = siteBuild
+  // build 让位给库链路后，PDF 导出依赖的 html/ 不再由它产出，所以自己先构建站点，
+  // 否则 npm run pdf 会撞上 export-pdf.mjs 里「未找到构建产物目录」的分支。
+  if (scripts.pdf) scripts.pdf = 'npm run html && node export-pdf.mjs'
+  scripts.build = 'npx unbuild && npm run convert && npm run min-js && npm run sass && npm run min-css && npx xq-banner'
+  scripts.convert = 'esbuild ./src/ts/index.ts --outfile=./dist/js/component.js --bundle'
+  scripts['min-js'] = 'uglifyjs ./dist/js/component.js -m -o ./dist/js/component.min.js'
+  scripts.sass = 'sass ./src/scss/component.scss ./dist/css/component.css'
+  scripts['min-css'] = 'cleancss -o ./dist/css/component.min.css ./dist/css/component.css'
+  pkg.scripts = scripts
+  const devDependencies = pkg.devDependencies || {}
+  Object.assign(devDependencies, {
+    unbuild: '^1.1.1',
+    esbuild: '^0.27.0',
+    'uglify-js': '^3.17.4',
+    'clean-css-cli': '^5.6.2',
+  })
+  pkg.devDependencies = devDependencies
+  pkg.files = ['dist']
+  pkg.main = './dist/index.mjs'
+  pkg.module = './dist/index.mjs'
+  pkg.types = './dist/index.d.ts'
+  pkg.exports = {
+    '.': {
+      types: './dist/index.d.ts',
+      import: './dist/index.mjs',
+      require: './dist/index.cjs',
+    },
+    './css/component.css': './dist/css/component.css',
+    './css/component.min.css': './dist/css/component.min.css',
+  }
+  return JSON.stringify(pkg, null, 2).split('\n').join(eol) + eol
+}
+
 const HELP = `xq-template — 基于 Vite + xq 插件的 HTML 产品原型脚手架
 
 用法:
@@ -89,6 +134,11 @@ const HELP = `xq-template — 基于 Vite + xq 插件的 HTML 产品原型脚手
   --ppt, --slides 启用课件(deck)模式: 拷入 src/pages/ppt 示例课件、deck 引擎、_ppt.scss、
                   版式片段, 与 docs 教学文档骨架（教学大纲 / 授课计划 / 教案 / 教材 /
                   章节测试 / 上机实验）和 npm run doc 的 Word 导出脚本
+  --lib           启用组件打包: 拷入 build.config.ts / src/ts/index.ts / src/scss/component.scss,
+                  npm run build 产出 dist/（index.mjs + index.cjs + index.d.ts + js/component.js
+                  + .min.js + css/component.css + .min.css），站点构建改名为 npm run html，
+                  并加 unbuild / esbuild / uglify-js / clean-css-cli 四个 devDependencies
+  --no-lib        不启用组件打包（默认，纯原型站）；与 --lib 同时给出时按 --no-lib 处理
   -h, --h, --help 显示本帮助
 
 帮助提示: npm create xq-template -h / --help 会被 npm 自身拦截(打印 npm 的 init 帮助,
@@ -102,12 +152,15 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
   因此 npm create 方式必须加 -- 分隔透传:
     npm create xq-template my-course -- --ppt
     npm create xq-template my-course -- --ppt --install
+    npm create xq-template my-rows -- --lib --install
   npm 11 及更早可不加 --（会被吞成 npm_config_* 环境变量，脚手架已自动识别）。
   也可用不校验未知 flag 的 npx: npx create-xq-template my-course --ppt
   最省事: 不带任何 flag 直接 npm create xq-template my-course，
-  交互式终端会依次提问「产品原型 / 教学课件 deck」和「是否启用 PDF 导出」(回车=带 PDF)。
-  任一提问都可由对应 flag 跳过: --ppt / --slides 定工程类型, --pdf / --no-pdf 定 PDF。
-  非交互式终端(如 CI、管道)不提问, 按默认: 产品原型 + 带 PDF。
+  交互式终端会依次提问「产品原型 / 教学课件 deck」「是否启用 PDF 导出」
+  （回车=带 PDF）和「是否启用组件打包」（回车=不带）；选课件时不再问组件打包。
+  任一提问都可由对应 flag 跳过: --ppt / --slides 定工程类型, --pdf / --no-pdf 定 PDF,
+  --lib / --no-lib 定组件打包。
+  非交互式终端(如 CI、管道)不提问, 按默认: 产品原型 + 带 PDF + 不带组件打包。
 
 注意: npm create / npx 会把包缓存在 ~/.npm/_npx, 裸写包名可能执行旧版本
   （表现为没有新功能, 如不提问）。npm cache clean --force 不会清 _npx,
@@ -116,11 +169,14 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
 项目名: 允许字母/数字/./-/_ 及中文等 Unicode 文字（如 PHP程序设计基础教程），
   不含 \\ / : * ? " < > |；中文名会写进 package.json 的 name，本地工程正常安装构建，
   若日后要发布到 npm 需改成 ASCII 名。
+  要发布组件库（--lib）的工程建议直接用 ASCII 名：npm 不接受中文包名。
+  库产物文件名与项目名无关，固定为 dist/js/component.js 与 dist/css/component.css。
 
 示例:
   npm create xq-template my-prototype
   npm create xq-template my-course -- --ppt
   npm create xq-template my-course -- --ppt --install
+  npm create xq-template my-rows -- --lib --install   # 可发布的组件包 + 原型演示站
   npx create-xq-template my-course --ppt             # npx 无需 -- 分隔
   cd my-prototype && npm install && npm run dev
 
@@ -134,6 +190,8 @@ npm 传选项的方式: npm 12 起会把未知 flag 直接拒绝（EUNKNOWNCONFI
   · deck 课件模式           单页幻灯片 + classic script 翻页引擎（--ppt / --slides 时含，见 AGENTS.md 第 8、9 节）
   · docs 教学文档骨架       教学大纲 / 授课计划 / 教案 / 教材 / 章节测试 / 上机实验的 md 底稿（同上，不进构建产物）
   · export-docs.mjs         npm run doc 把教学文档导出为 Word（同上，需本机 pandoc，不装不影响构建）
+  · 组件打包(--lib)         build.config.ts + src/ts/index.ts + src/scss/component.scss，npm run build
+                            产出 dist/ 的 mjs / cjs / d.ts / IIFE js / css，供其他工程 import（见 AGENTS.md 第 10 节）
 `
 
 function fail(msg) {
@@ -168,7 +226,7 @@ if (wantsHelp) {
   process.exit(args.length ? 0 : 1)
 }
 
-const FLAGS = new Set(['--install', '--no-pdf', '--pdf', '--slides', '--ppt', '--h'])
+const FLAGS = new Set(['--install', '--no-pdf', '--pdf', '--slides', '--ppt', '--lib', '--no-lib', '--h'])
 const unknown = args.filter((a) => a.startsWith('-') && !FLAGS.has(a))
 if (unknown.length) {
   fail(`未知参数: ${unknown.join(' ')}\n` +
@@ -181,6 +239,10 @@ const doInstall = args.includes('--install') || envOn('install')
 let skipPdf = args.includes('--no-pdf') || envOn('no_pdf') || envOn('no-pdf')
 const wantsPdf = args.includes('--pdf') || envOn('pdf')
 let withSlides = args.includes('--slides') || args.includes('--ppt') || envOn('slides') || envOn('ppt')
+// 组件打包默认关闭（多数原型没有对外导出），--lib 打开；--lib 与 --no-lib 同时给出时按关闭处理（少装依赖）。
+let withLib = (args.includes('--lib') || envOn('lib')) &&
+  !(args.includes('--no-lib') || envOn('no_lib') || envOn('no-lib'))
+const noLibArg = args.includes('--no-lib') || envOn('no_lib') || envOn('no-lib')
 
 // npm 12+ 会把未知 CLI flag 直接拒绝（EUNKNOWNCONFIG），`npm create xq-template demo --slides`
 // 不加 -- 分隔在 npm 层就报错，脚手架根本不会执行；而位置参数不受影响。
@@ -190,19 +252,30 @@ let withSlides = args.includes('--slides') || args.includes('--ppt') || envOn('s
 const askOn =
   (process.env.XQ_ASK === '1' || (process.stdin.isTTY && process.stdout.isTTY)) &&
   process.env.XQ_ASK !== '0'
+// 提问自己维护行队列，不用 rl.question：question 只能接住「正在 emit 的那一行」，
+// 而管道里 printf '1\n2\n3\n' 的多行会在同一个同步循环里全部 emit，第二问之后的答案直接丢失
+// （表现为只认第一问）。队列把答案按问序一一对应上；输入流结束（管道 EOF / Ctrl+D）后
+// 拿不到答案即按该问的默认处理，避免顶层 await 挂死（退出码 13、工程完全不生成）。
 let rl = null
-let stdinClosed = null
+const bufferedLines = []
+const waitingAsk = []
+let stdinEnded = false
 const ask = async (prompt) => {
+  process.stdout.write(prompt)
   rl ??= createInterface({ input: process.stdin, output: process.stdout })
-  // 输入流结束时(管道 EOF / Ctrl+D) question 的 Promise 永不 settle,顶层 await 会挂死(退出码 13、工程不生成),
-  // 因此让 close 事件参与竞争: 拿不到答案就按该问的默认处理。
-  stdinClosed ??= new Promise((done) => rl.once('close', done))
-  try {
-    const ans = await Promise.race([rl.question(prompt), stdinClosed])
-    return typeof ans === 'string' ? ans.trim() : ''
-  } catch {
-    return '' /* 输入流已关闭等异常: 按各自默认处理 */
+  if (!rl.listenerCount('line')) {
+    rl.on('line', (line) => {
+      const settle = waitingAsk.shift()
+      settle ? settle(line) : bufferedLines.push(line)
+    })
+    rl.on('close', () => {
+      stdinEnded = true
+      while (waitingAsk.length) waitingAsk.shift()('')
+    })
   }
+  if (bufferedLines.length) return bufferedLines.shift().trim()
+  if (stdinEnded) return ''
+  return (await new Promise((settle) => waitingAsk.push(settle))).trim()
 }
 
 if (!withSlides && askOn) {
@@ -225,14 +298,27 @@ if (!skipPdf && !wantsPdf && askOn) {
   )
   skipPdf = ans === '2' || /^(no|n|false)$/i.test(ans)
 }
+// 课件工程没有对外导出需求，不占这一问；显式给了 --lib / --no-lib 也不再提问。
+if (!withLib && !noLibArg && !withSlides && askOn) {
+  const ans = await ask(
+    '是否启用组件打包?\n' +
+      '  1) 不带（默认，纯原型站，npm run build 出 html/）\n' +
+      '  2) 带（同 --lib，npm run build 出 dist/ 库产物，站点构建改名为 npm run html）\n' +
+      '请输入 1 / 2 [回车=1]: '
+  )
+  withLib = ans === '2' || /^(yes|y|lib)$/i.test(ans)
+}
 rl?.close()
 
 // 标记裁剪集合：未启用的模式对应的 xq:<tag> 块 / 行整块删除；
 // noslides = 仅原型模式输出的内容（如首页原型介绍），--slides 时被裁掉
+// lib / nolib = 仅组件模式 / 仅非组件模式输出的文档行（--lib 决定站点构建叫 build 还是 html）
 const dropTags = new Set()
 if (skipPdf) dropTags.add('pdf')
 if (!withSlides) dropTags.add('slides')
 if (withSlides) dropTags.add('noslides')
+if (!withLib) dropTags.add('lib')
+if (withLib) dropTags.add('nolib')
 const targetDir = path.resolve(process.cwd(), projectName)
 
 // 项目名同时用作目录名与 package.json 的 name：
@@ -255,6 +341,7 @@ await copyTemplate(TEMPLATE_DIR, targetDir, placeholders)
 console.log(`✓ 已创建项目: ${projectName}`)
 if (skipPdf) console.log('· 未启用 PDF 导出: 不含 export-pdf.mjs、pdf 脚本与 playwright / pdf-lib（--no-pdf 或提问选 2）')
 if (withSlides) console.log('· 已启用课件(deck)模式: 含课件页 src/pages/ppt/、deck 引擎、版式片段与 docs 教学文档骨架（见 AGENTS.md 第 8、9 节）')
+if (withLib) console.log('· 已启用组件打包: npm run build 产出 dist/（库入口 src/ts/index.ts、库样式 src/scss/component.scss），站点构建改名为 npm run html（见 AGENTS.md 第 10 节）')
 
 if (doInstall) {
   console.log('\n正在执行 npm install ...')
@@ -265,7 +352,11 @@ if (doInstall) {
 const pdfStep = skipPdf ? '' : '\n  npm run pdf          # 合并导出 prototype.pdf（首次需: npx playwright install chromium）'
 const slidesStep = withSlides && !skipPdf ? '\n  npm run pdf -- --ppt        # 课件页横版 16:9 导出 ppt.pdf（--only 03 只导指定课时）' : ''
 const docStep = withSlides ? '\n  npm run doc -- --all        # docs 教学文档导出 Word 到 docs/out/（需本机 pandoc，未装不影响构建）' : ''
-console.log(`\n下一步:\n  cd ${projectName}\n  npm install          # 若未加 --install\n  npm run dev          # 启动开发服务器\n  npm run build        # 构建 HTML 页面${pdfStep}${slidesStep}${docStep}`)
+// --lib 时 build 已经是库链路，站点构建改叫 html
+const siteStep = withLib
+  ? '\n  npm run html         # 构建 HTML 页面到 html/\n  npm run build        # 构建组件库到 dist/（mjs / cjs / d.ts / js / css）'
+  : '\n  npm run build        # 构建 HTML 页面'
+console.log(`\n下一步:\n  cd ${projectName}\n  npm install          # 若未加 --install\n  npm run dev          # 启动开发服务器${siteStep}${pdfStep}${slidesStep}${docStep}`)
 
 async function copyTemplate(src, dest, ph) {
   await fs.mkdir(dest, { recursive: true })
@@ -276,6 +367,7 @@ async function copyTemplate(src, dest, ph) {
     const rel = path.relative(TEMPLATE_DIR, s).split(path.sep).join('/')
     if (SKIP_GENERATED.includes(rel)) continue
     if (skipPdf && PDF_ONLY_FILES.includes(rel)) continue
+    if (!withLib && LIB_ONLY_FILES.includes(rel)) continue
     if (!withSlides && SLIDES_ONLY_PATHS.some((p) => isUnder(rel, p))) continue
     const d = path.join(dest, e.name)
     if (e.isDirectory()) {
@@ -296,6 +388,7 @@ async function copyFileWithReplace(src, dest, ph, rel) {
   if (rel === 'package.json') {
     if (skipPdf) content = dropJsonKeys(content, { scripts: ['pdf'], devDependencies: ['playwright', 'pdf-lib'] })
     if (!withSlides) content = dropJsonKeys(content, { scripts: ['doc'] })
+    if (withLib) content = applyLibJson(content)
   }
   for (const [k, v] of Object.entries(ph)) {
     content = content.split(`{{${k}}}`).join(v)
